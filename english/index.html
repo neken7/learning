@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英文小老師：拼字與認讀練習</title>
+<style>
+:root{--bg:#fff7e8;--card:#fff;--ink:#2d2a4a;--main:#ff7a59;--ok:#38b26b;--bad:#e5484d;--line:#f0e2c8}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:var(--main);color:#fff;padding:16px;text-align:center}
+header h1{margin:0;font-size:1.4rem}
+.stars{margin-top:6px}
+.lvl{margin-top:8px;font-size:.95rem}
+.barwrap{max-width:360px;height:10px;margin:6px auto 0;background:#ffffff66;border-radius:6px;overflow:hidden}
+.barfill{height:100%;width:0;background:#fff;transition:width .4s}
+.lvlsel{margin-top:8px;font-size:.85rem}
+.lvlsel select{font-size:.9rem;border-radius:8px;padding:2px 6px;font-family:inherit}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px}
+nav button{border:0;border-radius:999px;padding:10px 14px;font-size:1rem;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 2px 6px #0001}
+nav button.on{background:var(--ink);color:#fff}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 4px 14px #0001;text-align:center}
+.hidden{display:none !important}
+.big{font-size:3.2rem;font-weight:700;letter-spacing:2px;margin:10px 0;font-family:"Comic Sans MS","Trebuchet MS",sans-serif;word-break:break-word}
+.emoji{font-size:4.5rem;line-height:1.1;min-height:1.2em}
+.zh{font-size:1.2rem;color:#666;min-height:1.5em;margin:6px 0}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-size:1.05rem;background:#4fb0c6;color:#fff;cursor:pointer;font-family:inherit}
+.btn.ok{background:var(--ok)}
+.btn.ghost{background:#eef1f5;color:var(--ink)}
+.btn:active{transform:scale(.97)}
+.ans{font-size:1.8rem;padding:10px;width:100%;max-width:360px;text-align:center;border:3px solid var(--line);border-radius:14px;font-family:inherit;letter-spacing:3px;margin-top:14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.msg{min-height:2.2em;font-size:1.1rem;margin-top:10px;font-weight:700;letter-spacing:1px}
+.msg.ok{color:var(--ok)}
+.msg.bad{color:var(--bad)}
+.sent{line-height:2.4}
+.sent span{display:inline-block;padding:4px 7px;margin:2px;border-radius:10px;cursor:pointer;font-size:1.6rem;background:#eef8fb;font-family:"Comic Sans MS","Trebuchet MS",sans-serif}
+.sent span:hover{background:#d4eef5}
+textarea{width:100%;min-height:150px;font-size:1rem;border-radius:12px;border:2px solid var(--line);padding:10px;font-family:inherit}
+.tip{font-size:.9rem;color:#888;margin-top:14px}
+</style>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-192.png"></head>
+<body>
+<header>
+  <h1>🌟 英文小老師</h1>
+  <div class="stars">⭐ <span id="stars">0</span> 顆星</div>
+  <div class="lvl" id="lvl"></div>
+  <div class="barwrap"><div class="barfill" id="bar"></div></div>
+  <div class="lvlsel">手動選級（家長用）：<select id="lvl-sel"></select></div>
+</header>
+
+<nav>
+  <button data-m="spell" class="on">🎧 聽音拼字</button>
+  <button data-m="read">👀 看字認讀</button>
+  <button data-m="sent">📖 句子朗讀</button>
+  <button data-m="custom">✏️ 自訂單字</button>
+</nav>
+
+<main>
+  <div class="row"><button class="btn ghost" id="hard-btn"></button></div>
+
+  <!-- 聽音拼字 -->
+  <section id="m-spell" class="card">
+    <div class="emoji" id="sp-emoji"></div>
+    <div class="zh" id="sp-zh"></div>
+    <div class="row"><button class="btn" id="sp-play">🔊 再聽一次</button></div>
+    <input class="ans" id="sp-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="拼出你聽到的字">
+    <div class="row">
+      <button class="btn ok" id="sp-check">檢查</button>
+      <button class="btn ghost" id="sp-hint">給我提示</button>
+    </div>
+    <div class="msg" id="sp-msg"></div>
+  </section>
+
+  <!-- 看字認讀 -->
+  <section id="m-read" class="card hidden">
+    <div class="big" id="rd-word"></div>
+    <div class="zh" id="rd-zh"></div>
+    <div class="row"><button class="btn" id="rd-play">🔊 先聽怎麼唸</button></div>
+    <p>看著字，大聲唸出來！</p>
+    <div class="row">
+      <button class="btn hidden" id="rd-mic">🎤 我唸，電腦幫我聽</button>
+      <button class="btn ok" id="rd-ok">✅ 我唸對了</button>
+      <button class="btn ghost" id="rd-again">🔁 再聽一次</button>
+      <button class="btn ghost" id="rd-next">➡️ 下一個</button>
+    </div>
+    <div class="msg" id="rd-msg"></div>
+  </section>
+
+  <!-- 句子朗讀 -->
+  <section id="m-sent" class="card hidden">
+    <div class="sent" id="se-text"></div>
+    <div class="zh" id="se-zh"></div>
+    <div class="row">
+      <button class="btn" id="se-play">🔊 整句聽</button>
+      <button class="btn ghost" id="se-zhbtn">顯示 / 隱藏中文</button>
+      <button class="btn ghost" id="se-next">下一句</button>
+    </div>
+    <p class="tip">點任一個單字，可以單獨聽它的發音。</p>
+  </section>
+
+  <!-- 自訂單字 -->
+  <section id="m-custom" class="card hidden">
+    <p>想加入自己的單字（例如 Novakid 的單字），用逗號或換行分開。想加中文，寫成「單字=中文」。<br>例如：cat=貓, dog=狗, sun</p>
+    <p class="tip" style="margin-top:0">自訂單字會和等級單字一起練習。</p>
+    <textarea id="cu-in"></textarea>
+    <div class="row">
+      <button class="btn ok" id="cu-save">加入並儲存</button>
+      <button class="btn ghost" id="cu-reset">清空自訂單字</button>
+    </div>
+    <div class="msg" id="cu-msg"></div>
+  </section>
+
+  <p class="tip" style="text-align:center">小提醒：發音由瀏覽器提供，建議使用電腦或平板的 Chrome / Safari 開啟。</p>
+</main>
+
+<script>
+/* ---------- 單字資料：每級 50 字，[英文, 中文, 圖示] ---------- */
+const PASS = 45;   // 每級會 45 個就自動升級
+const RAW = [
+  {name:"國小一年級", words:[
+    ["cat","貓","🐱"],["dog","狗","🐶"],["bird","鳥","🐦"],["fish","魚","🐟"],["duck","鴨子","🦆"],["frog","青蛙","🐸"],["pig","豬","🐷"],["cow","乳牛","🐮"],["hen","母雞","🐔"],["horse","馬","🐴"],
+    ["apple","蘋果","🍎"],["banana","香蕉","🍌"],["orange","橘子","🍊"],["grape","葡萄","🍇"],["egg","蛋","🥚"],["milk","牛奶","🥛"],["bread","麵包","🍞"],["rice","飯","🍚"],["red","紅色","🟥"],["blue","藍色","🟦"],
+    ["green","綠色","🟩"],["yellow","黃色","🟨"],["black","黑色","⬛"],["white","白色","⬜"],["one","一","1️⃣"],["two","二","2️⃣"],["three","三","3️⃣"],["four","四","4️⃣"],["five","五","5️⃣"],["six","六","6️⃣"],
+    ["mom","媽媽","👩"],["dad","爸爸","👨"],["boy","男孩","👦"],["girl","女孩","👧"],["baby","寶寶","👶"],["hand","手","✋"],["eye","眼睛","👁️"],["nose","鼻子","👃"],["ear","耳朵","👂"],["sun","太陽","☀️"],
+    ["moon","月亮","🌙"],["star","星星","⭐"],["tree","樹","🌳"],["hat","帽子","🎩"],["shoe","鞋子","👟"],["bag","包包","👜"],["cup","杯子","🥤"],["bed","床","🛏️"],["big","大的","🔺"],["small","小的","🔹"]
+  ]},
+  {name:"國小二年級", words:[
+    ["ant","螞蟻","🐜"],["lion","獅子","🦁"],["bear","熊","🐻"],["monkey","猴子","🐵"],["rabbit","兔子","🐰"],["tiger","老虎","🐯"],["panda","熊貓","🐼"],["elephant","大象","🐘"],["zebra","斑馬","🦓"],["snake","蛇","🐍"],
+    ["chair","椅子","🪑"],["table","桌子","🍽️"],["door","門","🚪"],["window","窗戶","🪟"],["house","房子","🏠"],["school","學校","🏫"],["park","公園","🏞️"],["store","商店","🏪"],["bus","公車","🚌"],["car","汽車","🚗"],
+    ["train","火車","🚆"],["bike","腳踏車","🚲"],["boat","船","⛵"],["plane","飛機","✈️"],["happy","開心的","😊"],["sad","難過的","😢"],["hot","熱的","🔥"],["cold","冷的","🥶"],["fast","快的","💨"],["slow","慢的","🐢"],
+    ["good","好的","👍"],["bad","壞的","👎"],["new","新的","🆕"],["old","舊的","🧓"],["long","長的","📏"],["short","短的","📐"],["open","打開的","🔓"],["close","關閉","🔒"],["run","跑","🏃"],["jump","跳","🤸"],
+    ["swim","游泳","🏊"],["sing","唱歌","🎤"],["dance","跳舞","💃"],["read","閱讀","📖"],["write","寫","✍️"],["draw","畫","🎨"],["eat","吃","🥄"],["drink","喝","🥤"],["sleep","睡覺","😴"],["play","玩","🎮"]
+  ]},
+  {name:"國小三年級", words:[
+    ["family","家庭","👨‍👩‍👧"],["brother","哥哥/弟弟","👦"],["sister","姐姐/妹妹","👧"],["grandma","奶奶","👵"],["grandpa","爺爺","👴"],["friend","朋友","🧑‍🤝‍🧑"],["teacher","老師","🧑‍🏫"],["student","學生","🧑‍🎓"],["doctor","醫生","🧑‍⚕️"],["farmer","農夫","🧑‍🌾"],
+    ["kitchen","廚房","🍳"],["bathroom","浴室","🛁"],["garden","花園","🌷"],["flower","花","🌸"],["grass","草","🌱"],["leaf","葉子","🍃"],["river","河流","🏞️"],["mountain","山","⛰️"],["ocean","海洋","🌊"],["beach","海灘","🏖️"],
+    ["sand","沙","🟫"],["rock","石頭","🪨"],["cloud","雲","☁️"],["snow","雪","❄️"],["wind","風","🌬️"],["storm","暴風雨","⛈️"],["weather","天氣","🌤️"],["spring","春天","🌼"],["summer","夏天","🍉"],["autumn","秋天","🍂"],
+    ["winter","冬天","⛄"],["morning","早上","🌅"],["night","晚上","🌃"],["today","今天","📅"],["tomorrow","明天","⏭️"],["yesterday","昨天","⏮️"],["clock","時鐘","🕰️"],["monday","星期一","📆"],["sunday","星期日","📆"],["friday","星期五","📆"],
+    ["kite","風箏","🪁"],["ice","冰","🧊"],["candy","糖果","🍬"],["pizza","披薩","🍕"],["hamburger","漢堡","🍔"],["cookie","餅乾","🍪"],["juice","果汁","🧃"],["soup","湯","🍲"],["salad","沙拉","🥗"],["carrot","紅蘿蔔","🥕"]
+  ]},
+  {name:"國小四年級", words:[
+    ["ticket","票","🎫"],["money","錢","💰"],["coin","硬幣","🪙"],["price","價格","🏷️"],["shop","購物","🛍️"],["market","市場","🏬"],["restaurant","餐廳","🍽️"],["hospital","醫院","🏥"],["library","圖書館","📚"],["museum","博物館","🏛️"],
+    ["airport","機場","🛫"],["station","車站","🚉"],["island","島嶼","🏝️"],["forest","森林","🌲"],["desert","沙漠","🏜️"],["jungle","叢林","🌴"],["whale","鯨魚","🐋"],["dolphin","海豚","🐬"],["shark","鯊魚","🦈"],["octopus","章魚","🐙"],
+    ["turtle","烏龜","🐢"],["butterfly","蝴蝶","🦋"],["bee","蜜蜂","🐝"],["spider","蜘蛛","🕷️"],["camel","駱駝","🐪"],["kangaroo","袋鼠","🦘"],["penguin","企鵝","🐧"],["giraffe","長頸鹿","🦒"],["crocodile","鱷魚","🐊"],["sheep","綿羊","🐑"],
+    ["goat","山羊","🐐"],["chicken","雞","🐓"],["cheese","起司","🧀"],["sandwich","三明治","🥪"],["cereal","麥片","🥣"],["yogurt","優格","🫙"],["pancake","鬆餅","🥞"],["noodle","麵條","🍜"],["pie","派","🥧"],["hair","頭髮","💇"],
+    ["face","臉","🙂"],["mouth","嘴巴","👄"],["finger","手指","☝️"],["knee","膝蓋","🦵"],["foot","腳","🦶"],["shoulder","肩膀","🙆"],["stomach","肚子","🫃"],["tooth","牙齒","🦷"],["sick","生病的","🤒"],["tired","疲倦的","😫"]
+  ]},
+  {name:"國小五年級", words:[
+    ["interesting","有趣的","🤩"],["beautiful","美麗的","🌺"],["difficult","困難的","😓"],["easy","容易的","😌"],["important","重要的","⚠️"],["different","不同的","🔀"],["expensive","昂貴的","💎"],["cheap","便宜的","🏷️"],["clean","乾淨的","🧼"],["dirty","骯髒的","🧹"],
+    ["quiet","安靜的","🤫"],["noisy","吵鬧的","📢"],["busy","忙碌的","🗓️"],["careful","小心的","🧐"],["strong","強壯的","💪"],["weak","虛弱的","🥀"],["heavy","重的","🏋️"],["light","輕的","🪶"],["early","早的","🌄"],["late","晚的","🕘"],
+    ["remember","記得","🧠"],["forget","忘記","🤔"],["believe","相信","🙏"],["hope","希望","🌠"],["wish","願望","💫"],["choose","選擇","👉"],["learn","學習","🎓"],["teach","教","📝"],["explain","解釋","💬"],["answer","回答","🗣️"],
+    ["question","問題","❓"],["problem","難題","🧩"],["solution","解答","💡"],["idea","主意","✨"],["dream","夢想","💭"],["imagine","想像","🌈"],["travel","旅行","🧳"],["visit","拜訪","🏡"],["invite","邀請","💌"],["borrow","借入","🔄"],
+    ["lend","借出","🫱"],["sometimes","有時候","🔁"],["always","總是","♾️"],["never","從不","🚫"],["often","經常","🔂"],["usually","通常","📆"],["together","一起","🤝"],["outside","外面","🌍"],["inside","裡面","📦"],["between","在……之間","↔️"]
+  ]},
+  {name:"國小六年級", words:[
+    ["environment","環境","♻️"],["government","政府","🏢"],["population","人口","👥"],["language","語言","🈶"],["culture","文化","🎭"],["history","歷史","📜"],["science","科學","🔬"],["experiment","實驗","🧪"],["math","數學","➕"],["geography","地理","🗺️"],
+    ["planet","行星","🪐"],["universe","宇宙","🌌"],["gravity","重力","🧲"],["energy","能量","⚡"],["electricity","電","🔌"],["machine","機器","⚙️"],["computer","電腦","💻"],["internet","網路","🌐"],["phone","電話","📱"],["camera","相機","📷"],
+    ["robot","機器人","🤖"],["engine","引擎","🔧"],["bridge","橋","🌉"],["tunnel","隧道","🚇"],["tower","塔","🗼"],["castle","城堡","🏰"],["temple","廟宇","⛩️"],["pyramid","金字塔","🔺"],["journey","旅程","🧭"],["adventure","冒險","🏕️"],
+    ["courage","勇氣","🛡️"],["kindness","善良","💗"],["honest","誠實的","🙋"],["responsible","負責的","🧾"],["polite","有禮貌的","🙇"],["nervous","緊張的","😬"],["proud","驕傲的","🏅"],["jealous","嫉妒的","😒"],["confident","有自信的","😎"],["curious","好奇的","🔍"],
+    ["mystery","謎","🕵️"],["treasure","寶藏","🗝️"],["rainbow","彩虹","🌈"],["volcano","火山","🌋"],["earthquake","地震","🫨"],["lightning","閃電","🌩️"],["thunder","雷","🔊"],["tornado","龍捲風","🌪️"],["sunset","日落","🌇"],["kingdom","王國","👑"]
+  ]},
+  {name:"國中一年級", words:[
+    ["achieve","達成","🏆"],["benefit","益處","✅"],["challenge","挑戰","🧗"],["compare","比較","⚖️"],["community","社區","🏘️"],["complete","完成","✔️"],["consider","考慮","🤔"],["contrast","對比","🌗"],["create","創造","🛠️"],["decide","決定","🎯"],
+    ["develop","發展","📈"],["discover","發現","🔎"],["effect","效果","💥"],["experience","經驗","📔"],["expression","表達","🗨️"],["failure","失敗","❌"],["fortune","財富","🍀"],["freedom","自由","🕊️"],["generous","慷慨的","🎁"],["global","全球的","🌏"],
+    ["growth","成長","📊"],["harmony","和諧","🎶"],["identity","身分","🪪"],["imagination","想像力","🌟"],["improve","改善","⬆️"],["increase","增加","📶"],["individual","個人","🧍"],["influence","影響","🧲"],["instruction","指示","📋"],["interview","面試","🎙️"],
+    ["journal","日誌","📓"],["knowledge","知識","💡"],["leadership","領導","🎖️"],["limit","限制","🚧"],["maintain","維持","🔩"],["manage","管理","🗂️"],["measure","測量","📐"],["memory","記憶","💾"],["method","方法","🪜"],["moderate","適度的","🎚️"],
+    ["nature","自然","🌿"],["obey","服從","🚦"],["obtain","獲得","📥"],["opportunity","機會","🔑"],["organize","組織","🗃️"],["patient","有耐心的","🧘"],["pattern","模式","🔷"],["policy","政策","📑"],["positive","正面的","🌞"],["possible","可能的","🤞"]
+  ]},
+  {name:"國中二年級", words:[
+    ["accident","意外","🚗"],["advantage","優勢","⬆️"],["ancient","古代的","🏺"],["anxious","焦慮的","😟"],["appear","出現","👀"],["apply","申請","📝"],["argue","爭論","🗯️"],["attempt","嘗試","🎯"],["attitude","態度","😐"],["award","獎項","🥇"],
+    ["behavior","行為","🎭"],["brave","勇敢的","🦸"],["breath","呼吸","🌬️"],["cancel","取消","❎"],["capture","捕捉","📸"],["careless","粗心的","🙈"],["cause","原因","🔗"],["celebrate","慶祝","🎉"],["century","世紀","📅"],["charity","慈善","🤲"],
+    ["chart","圖表","📊"],["climate","氣候","🌡️"],["comfortable","舒適的","🛋️"],["confuse","使困惑","😵"],["damage","損害","💥"],["danger","危險","☠️"],["deliver","投遞","📦"],["demand","要求","📢"],["depend","依靠","🤝"],["describe","描述","🖊️"],
+    ["disappear","消失","💨"],["disaster","災難","🚨"],["discount","折扣","🏷️"],["distance","距離","📏"],["divide","分割","➗"],["effort","努力","💪"],["emotion","情緒","🥹"],["employ","雇用","💼"],["encourage","鼓勵","📣"],["energetic","充滿活力的","⚡"],
+    ["envy","羨慕","🫣"],["error","錯誤","❗"],["essay","短文","📄"],["event","活動","🎪"],["evidence","證據","🔍"],["exact","精確的","🎯"],["examine","檢查","🩺"],["exchange","交換","🔄"],["exhibit","展覽","🖼️"],["expand","擴大","🔭"]
+  ]},
+  {name:"國中三年級", words:[
+    ["abandon","放棄","🏚️"],["absolute","絕對的","💯"],["abstract","抽象的","🌀"],["academic","學術的","🎓"],["accept","接受","✅"],["access","進入","🔑"],["accurate","精確的","🎯"],["adapt","適應","🦎"],["adequate","足夠的","🧮"],["adjust","調整","🎛️"],
+    ["administration","行政","🏛️"],["admire","欽佩","🙌"],["adopt","採用","🐾"],["aggressive","侵略性的","😠"],["alter","改變","🔀"],["ambition","雄心","🚀"],["amuse","使愉快","🤡"],["analyze","分析","🔬"],["ancestor","祖先","🌳"],["anticipate","預期","🔮"],
+    ["apparent","明顯的","👁️"],["appreciate","感激","🙏"],["approach","接近","🚶"],["approve","批准","👌"],["assume","假定","🤷"],["assure","保證","🛡️"],["attach","附加","📎"],["attain","達到","🧗"],["attend","參加","🎟️"],["authority","權威","👮"],
+    ["available","可取得的","🟢"],["avoid","避免","🙅"],["aware","察覺的","🧠"],["bargain","討價還價","💱"],["bizarre","怪異的","🦄"],["boundary","邊界","🗺️"],["capacity","容量","🥫"],["category","類別","🏷️"],["circumstance","情況","🌐"],["colleague","同事","👔"],
+    ["commit","承諾","✍️"],["communicate","溝通","📞"],["compensate","補償","💰"],["complex","複雜的","🧩"],["comprehensive","全面的","📚"],["conduct","進行","🧪"],["conscious","有意識的","🧠"],["conflict","衝突","⚔️"],["consequence","後果","↩️"],["conserve","保護","🌍"]
+  ]}
+];
+const LEVELS = RAW.map(L => ({name:L.name, words:L.words.map(a=>({w:a[0], zh:a[1], e:a[2]}))}));
+
+/* ---------- 工具 ---------- */
+const $ = id => document.getElementById(id);
+function setMsg(id, t, c=''){ const e=$(id); e.textContent=t; e.className='msg '+c; }
+
+/* ---------- 存檔（只存在這台裝置的瀏覽器） ---------- */
+let S = {level:0, done:{}, custom:[], stars:0, hard:true};
+try{
+  const x = JSON.parse(localStorage.getItem('eng_v2')||'null');
+  if(x) S = Object.assign(S, x);
+}catch(e){}
+S.level = Math.max(0, Math.min(LEVELS.length-1, +S.level || 0));
+function save(){ try{ localStorage.setItem('eng_v2', JSON.stringify(S)); }catch(e){} }
+
+/* ---------- 語音 ---------- */
+let voice=null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v=>/en-US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(t, rate=0.8){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang='en-US'; u.rate=rate; if(voice) u.voice=voice;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- 等級與自動升級 ---------- */
+function renderHeader(){
+  const L = LEVELS[S.level];
+  const n = L.words.filter(x=>S.done[x.w]).length;
+  $('stars').textContent = S.stars;
+  $('lvl').textContent = '目前：Lv'+(S.level+1)+' '+L.name+'　已會 '+n+' / '+L.words.length+'（會 '+PASS+' 個就自動升級）';
+  $('bar').style.width = (n/L.words.length*100)+'%';
+  $('lvl-sel').value = S.level;
+}
+LEVELS.forEach((L,i)=>{
+  const o=document.createElement('option');
+  o.value=i; o.textContent='Lv'+(i+1)+' '+L.name;
+  $('lvl-sel').appendChild(o);
+});
+$('lvl-sel').onchange = ()=>{
+  S.level = +$('lvl-sel').value; save(); renderHeader();
+  if(mode==='spell') newSpell();
+  if(mode==='read') newRead();
+};
+
+// 答對時呼叫：記錄、加星、檢查是否升級
+function markCorrect(w){
+  S.done[w] = (S.done[w]||0) + 1;
+  S.stars++;
+  let up='';
+  const L = LEVELS[S.level];
+  const n = L.words.filter(x=>S.done[x.w]).length;
+  if(n === PASS){
+    if(S.level < LEVELS.length-1){
+      S.level++;
+      up = ' 🎉 升級！進入 Lv'+(S.level+1)+' '+LEVELS[S.level].name;
+    }else{
+      up = ' 🏆 九個等級全部完成了！';
+    }
+  }
+  save(); renderHeader();
+  return up;
+}
+
+// 出題：70% 從目前等級出，30% 從已升過的等級與自訂單字複習
+function pick(){
+  const curW = LEVELS[S.level].words;
+  const rev = [].concat(...LEVELS.slice(0,S.level).map(L=>L.words), S.custom);
+  const pool = (!rev.length || Math.random()<0.7) ? curW : rev;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+/* ---------- 難度（隱藏提示） ---------- */
+function paintHardBtn(){
+  $('hard-btn').textContent = S.hard
+    ? '🔓 目前：隱藏提示（點一下改成顯示）'
+    : '🔒 目前：顯示提示（點一下改成隱藏）';
+}
+function showSpellCard(){
+  $('sp-emoji').textContent = S.hard ? '' : cur.e;
+  $('sp-zh').textContent = S.hard ? '' : (cur.zh||'（自訂單字）');
+}
+function showReadCard(){
+  $('rd-zh').textContent = S.hard ? '' : rcur.e+' '+(rcur.zh||'（自訂單字）');
+}
+$('hard-btn').onclick = ()=>{
+  S.hard = !S.hard; save(); paintHardBtn();
+  if(mode==='spell' && cur) showSpellCard();
+  if(mode==='read' && rcur) showReadCard();
+};
+
+/* ---------- 模式切換 ---------- */
+let mode='spell';
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    mode=b.dataset.m;
+    document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden', s.id!=='m-'+mode));
+    if(mode==='spell') newSpell();
+    if(mode==='read') newRead();
+    if(mode==='sent') showSent();
+    if(mode==='custom') $('cu-in').value = S.custom.map(x=> x.zh ? x.w+'='+x.zh : x.w).join(', ');
+  };
+});
+
+/* ---------- 聽音拼字 ---------- */
+let cur=null, tries=0, hintN=0, busy=false;
+function newSpell(){
+  cur = pick(); tries=0; hintN=0; busy=false;
+  $('sp-in').value=''; setMsg('sp-msg','');
+  showSpellCard();
+  setTimeout(()=>say(cur.w), 300);
+}
+function checkSpell(){
+  if(busy) return;
+  const v = $('sp-in').value.trim().toLowerCase();
+  if(!v) return;
+  if(v===cur.w){
+    busy=true;
+    const up = markCorrect(cur.w);
+    setMsg('sp-msg','🎉 答對了！+1 ⭐'+up,'ok');
+    say(cur.w);
+    setTimeout(newSpell, up ? 3500 : 2000);
+  }else{
+    tries++;
+    setMsg('sp-msg', tries>=2 ? '再看看提示喔 💪' : '差一點點，再試一次 💪','bad');
+  }
+}
+function hintSpell(){
+  hintN = Math.min(hintN+1, cur.w.length);
+  setMsg('sp-msg','提示：'+cur.w.split('').map((c,i)=> i<hintN ? c : '_').join(' '),'');
+}
+$('sp-play').onclick = ()=>say(cur.w);
+$('sp-check').onclick = checkSpell;
+$('sp-hint').onclick = hintSpell;
+$('sp-in').addEventListener('keydown', e=>{ if(e.key==='Enter') checkSpell(); });
+
+/* ---------- 看字認讀 ---------- */
+let rcur=null, rBusy=false;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SR) $('rd-mic').classList.remove('hidden');
+function newRead(){
+  rcur = pick(); rBusy=false;
+  $('rd-word').textContent = rcur.w;
+  showReadCard();
+  setMsg('rd-msg','');
+}
+function readOK(prefix){
+  if(rBusy) return;
+  rBusy=true;
+  const up = markCorrect(rcur.w);
+  setMsg('rd-msg', prefix+' +1 ⭐'+up, 'ok');
+  setTimeout(newRead, up ? 3500 : 1200);
+}
+$('rd-play').onclick = ()=>say(rcur.w);
+$('rd-again').onclick = ()=>{ say(rcur.w); setMsg('rd-msg','跟著唸一次！',''); };
+$('rd-next').onclick = newRead;
+$('rd-ok').onclick = ()=> readOK('👏 很棒！');
+$('rd-mic').onclick = ()=>{
+  if(!SR || rBusy) return;
+  const r = new SR();
+  r.lang='en-US';
+  r.onresult = e=>{
+    const said = e.results[0][0].transcript.toLowerCase().replace(/[^a-z ]/g,'').trim();
+    if(said.split(' ').includes(rcur.w)){
+      readOK('✅ 唸對了！');
+    }else{
+      setMsg('rd-msg','我聽到「'+said+'」，再試一次！','bad');
+    }
+  };
+  r.onerror = ()=> setMsg('rd-msg','麥克風沒有反應，可以按「✅ 我唸對了」自己確認喔','bad');
+  setMsg('rd-msg','請開始唸…','');
+  r.start();
+};
+
+/* ---------- 句子朗讀 ---------- */
+const SENTS = [
+  {s:"I have a red ball.",zh:"我有一顆紅色的球。"},
+  {s:"The cat is on the bed.",zh:"貓在床上。"},
+  {s:"I like apples and bananas.",zh:"我喜歡蘋果和香蕉。"},
+  {s:"The sun is hot.",zh:"太陽很熱。"},
+  {s:"I see a big tree.",zh:"我看到一棵大樹。"},
+  {s:"The duck can swim in the water.",zh:"鴨子可以在水裡游泳。"}
+];
+let sIdx=0;
+function showSent(){
+  const x = SENTS[sIdx];
+  const box = $('se-text'); box.innerHTML='';
+  x.s.split(' ').forEach(t=>{
+    const sp=document.createElement('span');
+    sp.textContent=t;
+    sp.onclick=()=>say(t.replace(/[^A-Za-z']/g,''), 0.7);
+    box.appendChild(sp);
+  });
+  $('se-zh').textContent='';
+}
+$('se-play').onclick = ()=>say(SENTS[sIdx].s);
+$('se-zhbtn').onclick = ()=>{
+  const z=$('se-zh');
+  z.textContent = z.textContent ? '' : SENTS[sIdx].zh;
+};
+$('se-next').onclick = ()=>{ sIdx=(sIdx+1)%SENTS.length; showSent(); };
+
+/* ---------- 自訂單字 ---------- */
+function parseWords(txt){
+  return txt.split(/[\n,，]+/).map(s=>s.trim()).filter(Boolean).map(s=>{
+    const p = s.split(/[=：:]/);
+    return {w:p[0].trim().toLowerCase(), zh:(p[1]||'').trim(), e:'⭐'};
+  }).filter(x=>/^[a-z][a-z' -]*$/.test(x.w));
+}
+$('cu-save').onclick = ()=>{
+  const nw = parseWords($('cu-in').value);
+  if(!nw.length){ setMsg('cu-msg','沒有找到可以用的單字，請只用英文字母喔','bad'); return; }
+  S.custom = nw; save();
+  setMsg('cu-msg','已加入 '+nw.length+' 個自訂單字，會和等級一起練習！','ok');
+};
+$('cu-reset').onclick = ()=>{
+  S.custom = []; save();
+  $('cu-in').value='';
+  setMsg('cu-msg','已清空自訂單字','ok');
+};
+
+/* ---------- 初始化 ---------- */
+paintHardBtn();
+renderHeader();
+newSpell();
+showSent();
+</script>
+<a href="../" id="homeLink" style="position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:9999;background:#4c3fb8;color:#fff;border-radius:999px;padding:8px 14px;font:700 14px system-ui;text-decoration:none;opacity:.85;box-shadow:0 2px 8px #0005">🏠 回首頁</a></body>
+</html>

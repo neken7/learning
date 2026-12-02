@@ -1,0 +1,2412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音樂小勇者 · 弦樂原型</title>
+<style>
+:root{--bg:#171038;--bg2:#241a55;--card:#2c2266;--ink:#fff;--mute:#b9b0e8;--accent:#ffd166;--good:#06d6a0;--bad:#ef476f;--blue:#4cc9f0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overscroll-behavior:none}
+#app{max-width:560px;margin:0 auto;height:100dvh;position:relative;overflow:hidden;background:linear-gradient(180deg,var(--bg),var(--bg2))}
+section{position:absolute;inset:0;display:none;flex-direction:column}
+section.on{display:flex}
+#home{overflow-y:auto;padding:18px 16px 28px;gap:14px}
+h1{margin:0;font-size:26px;letter-spacing:1px}
+h1 small{display:block;font-size:13px;color:var(--mute);font-weight:400;letter-spacing:0;margin-top:2px}
+.card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.card h2{margin:0 0 8px;font-size:15px;color:var(--mute);font-weight:600}
+.song{display:flex;gap:12px;align-items:center}
+.song .ico{font-size:40px}
+.song b{font-size:19px}
+.song div small{color:var(--mute);display:block;margin-top:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.pill{flex:1;min-width:64px;min-height:48px;border:2px solid transparent;border-radius:14px;background:#3a2f80;color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.seg button.sel{background:var(--accent);color:#2b2055;border-color:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+label.f{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
+input[type=number],select{background:#3a2f80;color:#fff;border:2px solid #4b3fa0;border-radius:10px;padding:8px 10px;font-size:16px;font-family:inherit}
+input[type=number]{width:70px}
+input[type=range]{width:100%}
+.big{width:100%;min-height:64px;font-size:22px;font-weight:800;border:0;border-radius:20px;background:linear-gradient(180deg,#ffd166,#ff9f1c);color:#3a1d00;box-shadow:0 5px 0 #b86a00;cursor:pointer;font-family:inherit}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b86a00}
+.btn2{flex:1;min-height:50px;border:0;border-radius:14px;background:#4b3fa0;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;padding:0 12px}
+.btn2.on{background:var(--good);color:#04332a}
+.note{font-size:13px;color:var(--mute);line-height:1.5}
+.warn{background:#5a2a55;border-radius:12px;padding:10px;font-size:14px;line-height:1.5}
+#tuner{display:none;margin-top:10px;text-align:center}
+#tuner .tn{font-size:44px;font-weight:800;min-height:54px}
+#tuner .tc{font-size:14px;color:var(--mute);min-height:20px}
+.bar{position:relative;height:22px;background:#3a2f80;border-radius:11px;margin:8px 0;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:40%;width:20%;background:rgba(6,214,160,.35)}
+.bar b{position:absolute;top:2px;bottom:2px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;left:50%;transition:left .08s}
+.lvl{height:8px;background:#3a2f80;border-radius:4px;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:var(--blue)}
+/* play */
+#play{background:#120c2e}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+#hud .back{width:44px;height:44px;border:0;border-radius:12px;background:#3a2f80;color:#fff;font-size:20px;cursor:pointer}
+#hud .sc{flex:1;text-align:center}
+#hud .sc b{font-size:26px;display:block;line-height:1}
+#hud .sc small{color:var(--mute)}
+#hud .cb{min-width:76px;text-align:right;font-size:20px;font-weight:800;color:var(--accent)}
+#prog{height:8px;background:#2a2060;margin:0 12px;border-radius:4px;position:relative}
+#prog i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--good));width:0}
+#prog u{position:absolute;top:-5px;font-style:normal;font-size:13px;transform:translateX(-50%)}
+#cv{flex:1;width:100%;touch-action:none;display:block}
+/* result */
+#result{background:rgba(10,6,30,.92);justify-content:center;align-items:center;padding:20px;overflow-y:auto}
+#result .pan{width:100%;background:var(--card);border-radius:24px;padding:20px;text-align:center}
+#result .stars{font-size:54px;letter-spacing:6px;min-height:68px}
+#result .stat{display:flex;gap:8px;margin:12px 0}
+#result .stat div{flex:1;background:#3a2f80;border-radius:14px;padding:10px 4px}
+#result .stat b{font-size:22px;display:block}
+#result .stat small{color:var(--mute)}
+#result .msg{margin:8px 0;font-size:16px;line-height:1.5}
+#result .hard{background:#3a2f80;border-radius:14px;padding:10px;margin:8px 0;font-size:14px;text-align:left}
+.rbtn{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90%;text-align:center;z-index:9}
+</style>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-192.png"></head>
+<body>
+<div id="app">
+ <section id="home" class="on">
+  <h1>🎻 音樂小勇者<small>弦樂練習原型 · 聽你真的拉出來的聲音</small></h1>
+
+  <div class="card">
+   <div class="song"><div class="ico">🎼</div><div><b id="sTitle">—</b><small id="sMeta">—</small><small id="sBest"></small></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn2" id="btnUpload">📂 上傳 MusicXML</button><button class="btn2" id="btnBuiltin">內建:齊來崇拜</button><button class="btn2" id="btnBuiltin2">內建:Capriol Suite(中提琴)</button></div>
+   <input type="file" id="file" accept=".xml,.musicxml,.mxl" hidden>
+   <div class="note" style="margin-top:6px">只讀五線譜,TAB 指法譜會被忽略。壓縮的 .mxl 請先另存為 .musicxml。</div>
+  </div>
+
+  <div class="card"><h2>我的樂器</h2><div class="seg" id="segInst"></div></div>
+  <div class="card"><h2>難度(音準與節奏的寬鬆程度)</h2><div class="seg" id="segDiff"></div>
+   <div class="note" id="diffNote" style="margin-top:6px"></div></div>
+  <div class="card"><h2>速度(每分鐘幾拍 ♩=)</h2>
+   <div class="row" style="align-items:center"><button class="btn2" id="bpmDn" style="flex:0 0 72px">−10</button><input type="number" id="bpmV" min="30" max="240" step="10" style="flex:1;min-width:0;text-align:center;font-size:30px;font-weight:800;background:#241a55;color:#fff;border:2px solid #4a3f9a;border-radius:14px;padding:6px;font-family:inherit"><button class="btn2" id="bpmUp" style="flex:0 0 72px">+10</button></div>
+   <div class="note" id="bpmNote" style="margin-top:6px"></div>
+   <div class="row" style="margin-top:6px"><button class="btn2" id="bpmOrig">回到原速</button></div></div>
+  <div class="card"><h2>小節範圍(卡關的地方可以單獨練)</h2>
+   <div class="row"><label class="f">從第 <input type="number" id="mFrom" min="1" value="1"> 小節</label><label class="f">到第 <input type="number" id="mTo" min="1" value="1"> 小節</label><button class="btn2" id="btnAll" style="flex:0 0 auto">全曲</button></div></div>
+
+  <div class="card"><h2>怎麼判定</h2><div class="seg" id="segMode"></div>
+   <div id="micMsg" class="note" style="margin-top:8px"></div>
+   <div id="tuner"><div class="tn" id="tnNote">—</div><div class="bar"><i></i><b id="tnNeedle"></b></div><div class="tc" id="tnCents">拉一個音試試看</div><div class="lvl"><i id="tnLvl"></i></div></div>
+   <div style="margin-top:12px"><label class="f" style="display:block">延遲補償 <b id="latV">30</b> ms(藍牙耳機請不要用)<input type="range" id="lat" min="-100" max="300" step="10" value="30"></label></div>
+  </div>
+
+  <button class="big" id="btnStart">▶ 開始闖關</button>
+  <div class="card"><h2>練習輔助(各自可開可關)</h2>
+   <div class="row"><button class="btn2 on" id="btnMetro">🥁 節拍器:開</button><button class="btn2" id="btnGuide">🎵 音樂輔助:關</button></div>
+   <div class="note" style="margin-top:6px">節拍器:倒數與練習中都會有拍子聲。音樂輔助:練習時同步播放旋律,幫你聽音高。兩者都會被麥克風收到,開啟時建議戴有線耳機,否則判定可能受影響。</div>
+   <div class="row" style="margin-top:8px"><button class="btn2" id="btnDemo">🔊 先試聽一遍範例</button></div></div>
+  <div class="note">提醒:原型的判定誤差是初始估計值,需用真實孩子與真琴調整。</div>
+ </section>
+
+ <section id="play">
+  <div id="hud"><button class="back" id="btnBack">←</button><div class="sc"><b id="hScore">0</b><small id="hAcc">準備好了嗎?</small></div><div class="cb" id="hCombo"></div></div>
+  <div id="prog"><i id="pBar"></i><u style="left:40%">⭐</u><u style="left:70%">⭐⭐</u><u style="left:90%">⭐⭐⭐</u></div>
+  <canvas id="cv"></canvas>
+ </section>
+
+ <section id="result"><div class="pan">
+  <div class="stars" id="rStars"></div>
+  <div class="msg" id="rMsg"></div>
+  <div class="stat"><div><b id="rScore">0</b><small>分數</small></div><div><b id="rPitch">0%</b><small>音準</small></div><div><b id="rRhythm">0%</b><small>節奏</small></div><div><b id="rCombo">0</b><small>最高連擊</small></div></div>
+  <div class="hard" id="rHard"></div>
+  <div class="rbtn"><button class="btn2" id="rAgain">再玩一次</button><button class="btn2" id="rPractice">練習難點</button><button class="btn2" id="rHome">回首頁</button></div>
+ </div></section>
+ <div id="toast"></div>
+</div>
+<script type="text/plain" id="song-xml"><?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE score-partwise PUBLIC '-//Recordare//DTD MusicXML 2.0 Partwise//EN' 'http://www.musicxml.org/dtds/2.0/partwise.dtd'>
+<score-partwise version="2.0">
+ <identification>
+  <encoding>
+   <encoding-date>2026-12-01</encoding-date>
+   <software>Guitar Pro 8.1.4</software>
+   <supports type="yes" element="print" value="yes" attribute="new-system"/>
+  </encoding>
+ </identification>
+ <defaults>
+  <scaling>
+   <millimeters>6.4</millimeters>
+   <tenths>40</tenths>
+  </scaling>
+  <page-layout>
+   <page-height>1850</page-height>
+   <page-width>1310</page-width>
+  </page-layout>
+ </defaults>
+ <part-list>
+  <score-part id="P1">
+   <part-name>viola</part-name>
+   <part-abbreviation></part-abbreviation>
+   <midi-instrument id="P1">
+    <midi-channel>1</midi-channel>
+    <midi-bank>1</midi-bank>
+    <midi-program>42</midi-program>
+    <volume>80</volume>
+    <pan>0</pan>
+   </midi-instrument>
+  </score-part>
+ </part-list>
+ <part id="P1">
+  <measure number="1">
+   <print new-system="yes"/>
+   <attributes>
+    <divisions>1</divisions>
+    <key>
+     <fifths>1</fifths>
+     <mode>major</mode>
+    </key>
+    <time>
+     <beats>4</beats>
+     <beat-type>4</beat-type>
+    </time>
+    <clef number="1">
+     <sign>C</sign>
+     <line>3</line>
+    </clef>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction directive="yes">
+    <direction-type>
+     <metronome default-y="40" parentheses="no">
+      <beat-unit>quarter</beat-unit>
+      <per-minute>66</per-minute>
+     </metronome>
+    </direction-type>
+    <sound tempo="66"/>
+   </direction>
+   <note>
+    <rest/>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+   </note>
+   <note>
+    <rest/>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+   </note>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="2">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <barline location="left">
+    <repeat times="0" direction="forward"/>
+   </barline>
+  </measure>
+  <measure number="3">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="4">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="5">
+   <print new-system="yes"/>
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="6">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="7">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="8">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="9">
+   <print new-system="yes"/>
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>3</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <dot/>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <rest/>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+   </note>
+  </measure>
+  <measure number="10">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>C</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="11">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>C</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="12">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+     <slur type="start"/>
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+     <slur type="stop"/>
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>C</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="13">
+   <print new-system="yes"/>
+   <attributes>
+    <divisions>2</divisions>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>3</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <dot/>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+     <slur type="start"/>
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>eighth</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+     <slur type="stop"/>
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="14">
+   <attributes>
+    <divisions>1</divisions>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>C</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="15">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>B</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="16">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="17">
+   <print new-system="yes"/>
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="18">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>C</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="19">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>A</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="20">
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <pitch>
+     <step>D</step>
+     <octave>4</octave>
+    </pitch>
+    <duration>2</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <stem>down</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+  </measure>
+  <measure number="21">
+   <print new-system="yes"/>
+   <attributes>
+    <staff-details number="1">
+
+    </staff-details>
+   </attributes>
+   <direction>
+    <direction-type>
+     <dynamics>
+      <mf/>
+     </dynamics>
+    </direction-type>
+   </direction>
+   <note>
+    <pitch>
+     <step>G</step>
+     <octave>3</octave>
+    </pitch>
+    <duration>3</duration>
+    <voice>1</voice>
+    <type>half</type>
+    <dot/>
+    <stem>up</stem>
+    <notehead>normal</notehead>
+    <notations>
+     
+    </notations>
+   </note>
+   <note>
+    <rest/>
+    <duration>1</duration>
+    <voice>1</voice>
+    <type>quarter</type>
+   </note>
+  </measure>
+ </part>
+</score-partwise>
+</script>
+<script type="text/plain" id="song-xml2"><?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="3.1">
+ <work><work-title>Capriol Suite - 1. Basse-Danse</work-title></work>
+ <identification><creator type="composer">Peter Warlock</creator><rights>Engraving: Open Source Engraving Project, CC BY-SA 4.0 (viola part, IMSLP). MusicXML transcribed from the PDF; double stops reduced to the upper note.</rights><encoding><software>manual transcription from PDF vector data</software></encoding></identification>
+ <part-list><score-part id="P1"><part-name>Viola</part-name></score-part></part-list>
+ <part id="P1">
+  <measure number="1">
+   <attributes><divisions>4</divisions><key><fifths>-1</fifths><mode>major</mode></key><time><beats>3</beats><beat-type>4</beat-type></time><clef><sign>C</sign><line>3</line></clef></attributes>
+   <direction placement="above"><direction-type><words>Allegro moderato</words></direction-type><sound tempo="100"/></direction>
+   <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="2">
+   <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="3">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+  </measure>
+  <measure number="4">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="5">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="6">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="7">
+   <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="8">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="9">
+   <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="10">
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="11">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+  </measure>
+  <measure number="12">
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="13">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="14">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="15">
+   <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+  </measure>
+  <measure number="16">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="17">
+   <note><rest measure="yes"/><duration>12</duration></note>
+  </measure>
+  <measure number="18">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="19">
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="20">
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="21">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="22">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="23">
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>D</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>D</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+  </measure>
+  <measure number="24">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="25">
+   <note><rest measure="yes"/><duration>12</duration></note>
+  </measure>
+  <measure number="26">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>F</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="27">
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="28">
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="29">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="30">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="31">
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>D</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>D</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+  </measure>
+  <measure number="32">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="33">
+   <note><pitch><step>F</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="34">
+   <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="35">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="36">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="37">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="38">
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="39">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="40">
+   <note><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="41">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="42">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="43">
+   <note><pitch><step>F</step><alter>1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="44">
+   <note><pitch><step>E</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="45">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="46">
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>F</step><alter>1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="47">
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+  </measure>
+  <measure number="48">
+   <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+  </measure>
+  <measure number="49">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="50">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="51">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+  </measure>
+  <measure number="52">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="53">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="54">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="55">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="56">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="57">
+   <note><rest measure="yes"/><duration>12</duration></note>
+  </measure>
+  <measure number="58">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="59">
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="60">
+   <note><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>C</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="61">
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="62">
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="63">
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+  </measure>
+  <measure number="64">
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>8</duration><type>half</type></note>
+   <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+  </measure>
+  <measure number="65">
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+  </measure>
+  <measure number="66">
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+  </measure>
+  <measure number="67">
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>B</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>A</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+   <note><pitch><step>G</step><octave>3</octave></pitch><duration>2</duration><type>eighth</type></note>
+  </measure>
+  <measure number="68">
+   <note><pitch><step>F</step><alter>1</alter><octave>3</octave></pitch><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+   <note><rest/><duration>4</duration><type>quarter</type></note>
+  </measure>
+ </part>
+</score-partwise>
+</script>
+<script>
+// ===== 核心邏輯(不依賴瀏覽器,可在 node 測試) =====
+const STEP_SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const STEP_IDX = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+const SHARP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B'];
+const FLAT_ORDER = ['B', 'E', 'A', 'D', 'G', 'C', 'F'];
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const INSTRUMENTS = {
+  violin: { name: '小提琴', opens: [55, 62, 69, 76], names: ['G', 'D', 'A', 'E'], minF: 150, bufSize: 2048, winScale: 1 },
+  viola: { name: '中提琴', opens: [48, 55, 62, 69], names: ['C', 'G', 'D', 'A'], minF: 100, bufSize: 2048, winScale: 1 },
+  cello: { name: '大提琴', opens: [36, 43, 50, 57], names: ['C', 'G', 'D', 'A'], minF: 55, bufSize: 4096, winScale: 1.3 },
+};
+const DIFFS = {
+  easy: { label: '輕鬆玩', perfCents: 30, okCents: 50, perfWin: 0.16, okWin: 0.30 },
+  normal: { label: '初學', perfCents: 20, okCents: 35, perfWin: 0.12, okWin: 0.24 },
+  hard: { label: '進階', perfCents: 12, okCents: 25, perfWin: 0.09, okWin: 0.18 },
+};
+
+function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function noteName(m) { return NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+function centsBetween(f, ref) { return 1200 * Math.log2(f / ref); }
+function median(a) {
+  if (!a.length) return 0;
+  const s = a.slice().sort((x, y) => x - y), n = s.length;
+  return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+}
+
+// --- 極簡 XML 解析(MusicXML 夠用) ---
+function parseXML(src) {
+  src = src.replace(/<\?[\s\S]*?\?>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<!DOCTYPE[^>]*>/gi, '');
+  const root = { name: '#root', attrs: {}, children: [], text: '' };
+  const stack = [root];
+  const re = /<(\/?)([A-Za-z_][\w:.-]*)([^>]*?)(\/?)>|([^<]+)/g;
+  let m;
+  while ((m = re.exec(src))) {
+    if (m[5] !== undefined) { stack[stack.length - 1].text += m[5]; continue; }
+    if (m[1]) { if (stack.length > 1) stack.pop(); continue; }
+    const node = { name: m[2], attrs: {}, children: [], text: '' };
+    const ar = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+    let a;
+    while ((a = ar.exec(m[3]))) node.attrs[a[1]] = a[2] !== undefined ? a[2] : a[3];
+    stack[stack.length - 1].children.push(node);
+    if (!m[4]) stack.push(node);
+  }
+  return root;
+}
+const kid = (n, name) => (n ? n.children.find(c => c.name === name) : undefined);
+const kids = (n, name) => (n ? n.children.filter(c => c.name === name) : []);
+const txt = (n, name) => { const k = kid(n, name); return k ? k.text.trim() : undefined; };
+
+function parseScore(xmlText) {
+  const root = parseXML(xmlText);
+  const sp = kid(root, 'score-partwise');
+  if (!sp) throw new Error('這不是 MusicXML 檔(找不到 score-partwise)。若是 .mxl 壓縮檔,請在打譜軟體另存為未壓縮的 .musicxml。');
+  const title = txt(kid(sp, 'work'), 'work-title') || txt(sp, 'movement-title') || '未命名曲目';
+  const partList = kid(sp, 'part-list');
+  const scorePart = kid(partList, 'score-part');
+  const partName = (scorePart && txt(scorePart, 'part-name')) || '';
+  const part = kid(sp, 'part');
+  if (!part) throw new Error('檔案裡沒有聲部。');
+  let divisions = 1, beats = 4, beatType = 4, fifths = 0;
+  let clef = { sign: 'G', line: 2 };
+  let tempo = null, cursor = 0;
+  const notes = [], measures = [], rests = [];
+  let firstVoice = null;
+  kids(part, 'measure').forEach((ms, mi) => {
+    const mStart = cursor;
+    let maxCur = cursor;
+    let lastNote = null;
+    ms.children.forEach(ch => {
+      if (ch.name === 'attributes') {
+        const d = txt(ch, 'divisions'); if (d) divisions = +d;
+        const key = kid(ch, 'key'); if (key && txt(key, 'fifths') !== undefined) fifths = +txt(key, 'fifths');
+        const tm = kid(ch, 'time'); if (tm) { beats = +txt(tm, 'beats') || beats; beatType = +txt(tm, 'beat-type') || beatType; }
+        const cl = kids(ch, 'clef').find(c => !c.attrs.number || c.attrs.number === '1');
+        if (cl) clef = { sign: txt(cl, 'sign') || 'G', line: +(txt(cl, 'line') || 2) };
+      } else if (ch.name === 'direction') {
+        const snd = kid(ch, 'sound');
+        if (snd && snd.attrs.tempo && tempo === null) tempo = +snd.attrs.tempo;
+        const dt = kid(ch, 'direction-type'), met = dt && kid(dt, 'metronome');
+        if (met && tempo === null && txt(met, 'per-minute')) tempo = +txt(met, 'per-minute');
+      } else if (ch.name === 'backup') {
+        cursor -= (+txt(ch, 'duration') || 0) / divisions;
+      } else if (ch.name === 'forward') {
+        cursor += (+txt(ch, 'duration') || 0) / divisions;
+        maxCur = Math.max(maxCur, cursor);
+      } else if (ch.name === 'note') {
+        if (kid(ch, 'grace')) return;
+        const isChord = !!kid(ch, 'chord');
+        const dur = (+txt(ch, 'duration') || 0) / divisions;
+        const voice = txt(ch, 'voice') || '1';
+        if (firstVoice === null) firstVoice = voice;
+        const pitch = kid(ch, 'pitch');
+        const here = cursor;
+        if (!isChord) { cursor += dur; maxCur = Math.max(maxCur, cursor); }
+        if (!isChord && !pitch && voice === firstVoice && kid(ch, 'rest')) rests.push({ m: mi + 1, b: here, d: dur });
+        if (isChord || voice !== firstVoice || !pitch) return;
+        const step = txt(pitch, 'step'), oct = +txt(pitch, 'octave'), alter = +(txt(pitch, 'alter') || 0);
+        const midi = (oct + 1) * 12 + STEP_SEMI[step] + alter;
+        const tieStop = kids(ch, 'tie').some(t => t.attrs.type === 'stop') ||
+          kids(kid(ch, 'notations') || { children: [] }, 'tied').some(t => t.attrs.type === 'stop');
+        if (tieStop && lastNote && lastNote.p === midi) { lastNote.d += dur; return; }
+        const nt = { m: mi + 1, b: here, d: dur, p: midi, step, oct, alter, dia: oct * 7 + STEP_IDX[step] };
+        notes.push(nt); lastNote = nt;
+      }
+    });
+    cursor = maxCur;
+    measures.push({ n: mi + 1, start: mStart, len: maxCur - mStart });
+  });
+  let inst = 'viola';
+  if (/viola|中提琴/i.test(partName)) inst = 'viola';
+  else if (/violin|小提琴|fiddle/i.test(partName)) inst = 'violin';
+  else if (/cello|大提琴/i.test(partName)) inst = 'cello';
+  if (!notes.length) throw new Error('這個聲部裡沒有音符。');
+  return { title, partName, inst, clef, fifths, tempo: tempo || 80, beats, beatType, notes, rests, measures, totalBeats: cursor };
+}
+
+// 音高 -> 哪條弦、幾指(把位以一把位為主)
+function laneFor(midi, instKey) {
+  const opens = INSTRUMENTS[instKey].opens;
+  let lane = 0;
+  for (let i = 0; i < opens.length; i++) if (opens[i] <= midi) lane = i;
+  const semis = midi - opens[lane];
+  const FING = [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4];
+  return { lane, semis, finger: semis < 0 ? -1 : FING[Math.min(semis, 11)] };
+}
+
+// --- YIN 音高偵測 ---
+function yin(buf, sr, minF, maxF, thresh) {
+  minF = minF || 80; maxF = maxF || 1400; thresh = thresh || 0.15;
+  const N = buf.length, half = N >> 1;
+  const tauMax = Math.min(half - 2, Math.floor(sr / minF));
+  const tauMin = Math.max(2, Math.floor(sr / maxF));
+  const d = new Float32Array(tauMax + 2);
+  for (let tau = 1; tau <= tauMax + 1 && tau < half; tau++) {
+    let s = 0;
+    for (let i = 0; i < half; i++) { const x = buf[i] - buf[i + tau]; s += x * x; }
+    d[tau] = s;
+  }
+  const cm = new Float32Array(tauMax + 2);
+  cm[0] = 1;
+  let run = 0;
+  for (let tau = 1; tau <= tauMax + 1; tau++) { run += d[tau]; cm[tau] = run === 0 ? 1 : d[tau] * tau / run; }
+  let tau = tauMin;
+  while (tau <= tauMax) {
+    if (cm[tau] < thresh) { while (tau + 1 <= tauMax && cm[tau + 1] < cm[tau]) tau++; break; }
+    tau++;
+  }
+  if (tau > tauMax) return { f: 0, conf: 0 };
+  const x0 = tau - 1, x2 = tau + 1;
+  const den = cm[x0] - 2 * cm[tau] + cm[x2];
+  const better = den !== 0 ? tau + (cm[x0] - cm[x2]) / (2 * den) : tau;
+  return { f: sr / better, conf: 1 - cm[tau] };
+}
+function rmsOf(buf) { let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; return Math.sqrt(s / buf.length); }
+
+// --- 判定 ---
+const matches = (fr, fT) => fr.f > 0 && Math.abs(centsBetween(fr.f, fT)) <= 100;
+
+function isAttack(frames, k) {
+  const t = frames[k].t, fT = frames.fT;
+  let maxR = 0, minR = 1, any = false;
+  for (let j = k - 1; j >= 0; j--) {
+    const fr = frames[j];
+    if (t - fr.t > 0.4) break;
+    if (t - fr.t <= 0.12) { any = true; if (!matches(fr, fT)) return true; }
+    maxR = Math.max(maxR, fr.rms);
+    if (t - fr.t <= 0.15) minR = Math.min(minR, fr.rms);
+  }
+  if (!any) return true;
+  return minR < 0.5 * maxR; // 換弓造成的音量凹陷
+}
+
+// 回傳 null(還沒結果)或結果物件。nt:{t,p,attackT?};st:{lastClaimT}
+function evalNote(nt, frames, now, cfg, st) {
+  const tc = nt.t + cfg.lat;
+  const w0 = tc - cfg.okWin, w1 = tc + cfg.okWin;
+  const fT = midiToFreq(nt.p);
+  frames.fT = fT;
+  if (nt.attackT == null) {
+    for (let k = 0; k < frames.length; k++) {
+      const fr = frames[k];
+      if (fr.t < w0) continue;
+      if (fr.t > w1 || fr.t > now) break;
+      if (!matches(fr, fT)) continue;
+      if (fr.t - st.lastClaimT < 0.14) continue;
+      if (isAttack(frames, k)) { nt.attackT = fr.t; break; }
+    }
+  }
+  if (nt.attackT != null) {
+    if (now < nt.attackT + 0.11) return null;
+    const cs = [];
+    for (const fr of frames) if (fr.t >= nt.attackT + 0.03 && fr.t <= nt.attackT + 0.28 && matches(fr, fT)) cs.push(centsBetween(fr.f, fT));
+    const c = cs.length ? median(cs) : 0;
+    const err = nt.attackT - tc;
+    st.lastClaimT = nt.attackT;
+    let type = 'miss', hint = '再一次';
+    if (Math.abs(err) <= cfg.perfWin && Math.abs(c) <= cfg.perfCents) type = 'perfect';
+    else if (Math.abs(err) <= cfg.okWin && Math.abs(c) <= cfg.okCents) type = 'ok';
+    else if (Math.abs(c) > cfg.okCents) hint = c > 0 ? '偏高了 ↓' : '偏低了 ↑';
+    else hint = err < 0 ? '太早了' : '太晚了';
+    if (type === 'ok' && Math.abs(c) > cfg.perfCents) hint = c > 0 ? '稍高' : '稍低';
+    return { type, cents: c, err, hint, heard: true };
+  }
+  if (now > w1 + 0.35) {
+    // 沒抓到起音:先看是不是太早或太晚,再看是不是音高差太多
+    const early = [], late = [], near = [];
+    for (const fr of frames) {
+      if (fr.f <= 0) continue;
+      const cc = centsBetween(fr.f, fT);
+      if (fr.t >= w0 - 0.45 && fr.t < w0 && Math.abs(cc) <= 100) early.push(cc);
+      if (fr.t > w1 && fr.t <= now && Math.abs(cc) <= 100) late.push(cc);
+      if (fr.t >= w0 && fr.t <= w1 && Math.abs(cc) <= 300) near.push(cc);
+    }
+    let hint = '沒聽到,再一次';
+    if (late.length >= 3) hint = '太晚了';
+    else if (early.length >= 3) hint = '太早了';
+    else if (near.length >= 3) hint = '音不對,再聽聽看';
+    return { type: 'miss', cents: 0, err: 0, hint, heard: false };
+  }
+  return null;
+}
+
+function buildChart(song, fromM, toM, speed) {
+  const spb = 60 / song.tempo / speed;
+  const ms = song.measures.filter(m => m.n >= fromM && m.n <= toM);
+  const startBeat = ms[0].start;
+  const endBeat = ms[ms.length - 1].start + ms[ms.length - 1].len;
+  const notes = song.notes.filter(n => n.m >= fromM && n.m <= toM).map((n, i) => ({
+    i, ...n, t: (n.b - startBeat) * spb, dur: n.d * spb, done: false, attackT: null,
+  }));
+  return { notes, spb, startBeat, endBeat, lengthSec: (endBeat - startBeat) * spb };
+}
+
+function starsFor(acc) { return acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : acc >= 0.4 ? 1 : 0; }
+function multFor(combo) { return combo >= 30 ? 2 : combo >= 20 ? 1.5 : combo >= 10 ? 1.2 : 1; }
+
+if (typeof module !== 'undefined') module.exports = { parseScore, parseXML, laneFor, yin, rmsOf, evalNote, buildChart, midiToFreq, noteName, centsBetween, median, starsFor, multFor, INSTRUMENTS, DIFFS };
+
+</script>
+<script>
+// ===== 介面與遊戲 =====
+const $ = id => document.getElementById(id);
+const BPM_MIN = 30, BPM_MAX = 240;
+const LANE_COLORS = ['#ef476f', '#ffd166', '#06d6a0', '#4cc9f0'];
+const state = { song: null, title: '', inst: 'viola', diff: 'normal', bpm: 70, mode: 'mic', metro: true, guide: false, lat: 30, from: 1, to: 1 };
+let ac = null, analyser = null, micStream = null, micOn = false, tbuf = null;
+let gate = 0.015, calibUntil = 0, calibMax = 0;
+let G = null, raf = 0, tunerRaf = 0, demo = null;
+
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), ms || 2600);
+}
+function show(id) { document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === id)); }
+function ensureAC() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+
+// ---------- 曲目 ----------
+function loadSong(s, title) {
+  state.song = s; state.title = title || s.title; state.inst = s.inst;
+  state.from = 1; state.to = s.measures.length;
+  state.bpm = Math.max(BPM_MIN, Math.round(s.tempo * 0.7 / 10) * 10); // 預設約原速七成
+  refreshHome();
+}
+function refreshHome() {
+  const s = state.song;
+  $('sTitle').textContent = state.title;
+  $('sMeta').textContent = `${s.measures.length} 小節 · ${s.notes.length} 個音 · ♩=${s.tempo} · ${s.beats}/${s.beatType} · ${INSTRUMENTS[state.inst].name}譜`;
+  $('mFrom').max = $('mTo').max = s.measures.length;
+  $('mFrom').value = state.from; $('mTo').value = state.to;
+  buildSeg('segInst', Object.keys(INSTRUMENTS).map(k => [k, INSTRUMENTS[k].name]), state.inst, v => { state.inst = v; refreshBest(); });
+  buildSeg('segDiff', Object.keys(DIFFS).map(k => [k, DIFFS[k].label]), state.diff, v => { state.diff = v; refreshBest(); diffNote(); });
+  setBpm(state.bpm);
+  buildSeg('segMode', [['mic', '🎤 聽我的琴聲'], ['sim', '👆 點螢幕模擬']], state.mode, v => { state.mode = v; micMsg(); });
+  diffNote(); refreshBest(); micMsg();
+}
+function spd() { return state.bpm / state.song.tempo; }   // 內部仍用倍率,但由拍速換算
+function setBpm(v) {
+  v = Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(+v) || state.bpm)); state.bpm = v;
+  $('bpmV').value = v;
+  const t = state.song.tempo, pct = Math.round(v / t * 100);
+  $('bpmNote').textContent = `曲子原速 ♩=${t};你現在是 ♩=${v}(原速的 ${pct}%)`;
+  refreshBest();
+}
+$('bpmUp').onclick = () => setBpm(Math.floor(state.bpm / 10) * 10 + 10);
+$('bpmDn').onclick = () => setBpm(Math.ceil(state.bpm / 10) * 10 - 10);
+$('bpmV').onchange = () => setBpm($('bpmV').value);
+$('bpmOrig').onclick = () => setBpm(state.song.tempo);
+function buildSeg(id, items, sel, onPick) {
+  const box = $(id); box.innerHTML = '';
+  items.forEach(([v, label]) => {
+    const b = document.createElement('button'); b.textContent = label;
+    if (String(v) === String(sel)) b.className = 'sel';
+    b.onclick = () => { [...box.children].forEach(c => c.classList.remove('sel')); b.classList.add('sel'); onPick(v); };
+    box.appendChild(b);
+  });
+}
+function diffNote() {
+  const d = DIFFS[state.diff];
+  $('diffNote').textContent = `完美:音準 ±${d.perfCents} 音分、節奏 ±${Math.round(d.perfWin * 1000)} 毫秒;不錯:±${d.okCents} 音分、±${Math.round(d.okWin * 1000)} 毫秒。彈錯不扣分,只會提醒再一次。`;
+}
+function bestKey() { return `mzh1|${state.title}|${state.inst}|${state.diff}|${state.bpm}|${state.from}-${state.to}`; }
+function refreshBest() {
+  let t = '';
+  try { const b = JSON.parse(localStorage.getItem(bestKey()) || 'null'); if (b) t = `最佳:${'⭐'.repeat(b.stars) || '—'} ${b.score} 分`; } catch (e) { }
+  $('sBest').textContent = t;
+}
+$('mFrom').onchange = $('mTo').onchange = () => {
+  const n = state.song.measures.length;
+  let a = Math.max(1, Math.min(n, +$('mFrom').value || 1)), b = Math.max(1, Math.min(n, +$('mTo').value || n));
+  if (b < a) b = a; state.from = a; state.to = b; $('mFrom').value = a; $('mTo').value = b; refreshBest();
+};
+$('btnAll').onclick = () => { state.from = 1; state.to = state.song.measures.length; $('mFrom').value = 1; $('mTo').value = state.to; refreshBest(); };
+$('lat').oninput = () => { state.lat = +$('lat').value; $('latV').textContent = state.lat; };
+$('btnMetro').onclick = () => { state.metro = !state.metro; $('btnMetro').textContent = '🥁 節拍器:' + (state.metro ? '開' : '關'); $('btnMetro').classList.toggle('on', state.metro); };
+$('btnGuide').onclick = () => { state.guide = !state.guide; $('btnGuide').textContent = '🎵 音樂輔助:' + (state.guide ? '開' : '關'); $('btnGuide').classList.toggle('on', state.guide); };
+$('btnUpload').onclick = () => $('file').click();
+$('btnBuiltin').onclick = loadBuiltin;
+$('btnBuiltin2').onclick = () => loadSong(parseScore($('song-xml2').textContent), 'Capriol Suite · Basse-Danse(中提琴)');
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    if (/\.mxl$/i.test(f.name)) throw new Error('.mxl 是壓縮格式,請在打譜軟體另存為未壓縮的 .musicxml 再上傳。');
+    const s = parseScore(await f.text());
+    loadSong(s, s.title !== '未命名曲目' ? s.title : f.name.replace(/\.[^.]+$/, ''));
+    toast(`已讀取:${s.notes.length} 個音,${s.measures.length} 小節`);
+  } catch (err) { toast('讀取失敗:' + err.message, 5000); }
+  e.target.value = '';
+};
+function loadBuiltin() {
+  const s = parseScore($('song-xml').textContent);
+  loadSong(s, '齊來崇拜 O Come All Ye Faithful');
+}
+
+// ---------- 麥克風 ----------
+function micMsg() {
+  const m = $('micMsg'), tn = $('tuner');
+  if (state.mode === 'sim') { m.className = 'note'; m.textContent = '模擬模式:音符落到線上時,點一下該條弦的位置。不需要真琴,不計音準,適合沒帶琴或先熟悉畫面。'; tn.style.display = 'none'; return; }
+  if (micOn) { m.className = 'note'; m.textContent = '麥克風已開啟。拉一個音看看,下面會顯示聽到的音名與偏高偏低。'; tn.style.display = 'block'; startTuner(); return; }
+  m.className = 'note';
+  m.innerHTML = '';
+  const b = document.createElement('button'); b.className = 'btn2'; b.style.width = '100%'; b.textContent = '🎤 開啟麥克風並測試';
+  b.onclick = enableMic; m.appendChild(b);
+  const p = document.createElement('div'); p.style.marginTop = '6px'; p.textContent = '請在安靜的環境按下,開啟後先安靜 1 秒讓 App 測量環境雜音。'; m.appendChild(p);
+  tn.style.display = 'none';
+}
+async function enableMic() {
+  try {
+    ensureAC();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('這個瀏覽器不支援麥克風,請用 Chrome 或 Edge 開啟。');
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = ac.createMediaStreamSource(micStream);
+    analyser = ac.createAnalyser(); analyser.smoothingTimeConstant = 0; analyser.fftSize = INSTRUMENTS[state.inst].bufSize;
+    src.connect(analyser);
+    tbuf = new Float32Array(analyser.fftSize);
+    micOn = true; calibMax = 0; calibUntil = ac.currentTime + 1.2;
+    micMsg(); toast('麥克風已開啟,請先安靜 1 秒…');
+    return true;
+  } catch (err) {
+    micOn = false;
+    const m = $('micMsg'); m.className = 'warn';
+    m.textContent = '無法使用麥克風:' + (err && err.name === 'NotAllowedError' ? '權限被拒絕。請在瀏覽器網址列允許麥克風,或改用「點螢幕模擬」。' : (err.message || err));
+    return false;
+  }
+}
+function readFrame() {
+  const want = INSTRUMENTS[state.inst].bufSize;
+  if (analyser.fftSize !== want) { analyser.fftSize = want; tbuf = new Float32Array(want); }
+  analyser.getFloatTimeDomainData(tbuf);
+  const now = ac.currentTime, rms = rmsOf(tbuf);
+  const t = now - want / ac.sampleRate / 2;
+  if (now < calibUntil) { calibMax = Math.max(calibMax, rms); gate = Math.max(0.01, calibMax * 2.5); return { t, f: 0, rms, calib: true }; }
+  let f = 0;
+  if (rms > gate) {
+    const r = yin(tbuf, ac.sampleRate, INSTRUMENTS[state.inst].minF * 0.8, 1500, 0.15);
+    if (r.f > 0 && r.conf >= 0.7) f = r.f;
+  }
+  return { t, f, rms };
+}
+function startTuner() {
+  cancelAnimationFrame(tunerRaf);
+  const loop = () => {
+    if (!micOn || !$('home').classList.contains('on') || state.mode !== 'mic') return;
+    const fr = readFrame();
+    $('tnLvl').style.width = Math.min(100, fr.rms * 600) + '%';
+    if (fr.calib) { $('tnNote').textContent = '…'; $('tnCents').textContent = '測量環境雜音,請先安靜'; }
+    else if (fr.f > 0) {
+      const midi = 69 + 12 * Math.log2(fr.f / 440), mr = Math.round(midi), c = (midi - mr) * 100;
+      $('tnNote').textContent = noteName(mr);
+      $('tnCents').textContent = Math.abs(c) < 6 ? '很準!' : (c > 0 ? `偏高 ${Math.round(c)} 音分` : `偏低 ${Math.round(-c)} 音分`);
+      $('tnNeedle').style.left = (50 + Math.max(-50, Math.min(50, c))) + '%';
+    } else { $('tnNote').textContent = '—'; $('tnCents').textContent = '拉一個音試試看'; $('tnNeedle').style.left = '50%'; }
+    tunerRaf = requestAnimationFrame(loop);
+  };
+  tunerRaf = requestAnimationFrame(loop);
+}
+
+// ---------- 聲音(試聽與節拍器) ----------
+function click(at, accent) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'square'; o.frequency.value = accent ? 1500 : 1000;
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(accent ? 0.22 : 0.14, at + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+  o.connect(g).connect(ac.destination); o.start(at); o.stop(at + 0.06);
+}
+function tone(at, dur, midi, vol) {
+  const o = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.value = midiToFreq(midi); lp.type = 'lowpass'; lp.frequency.value = 2400;
+  const e = at + Math.max(0.1, dur * 0.95);
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol || 0.16, at + 0.04); g.gain.setValueAtTime(vol || 0.16, e - 0.06); g.gain.linearRampToValueAtTime(0.0001, e);
+  o.connect(lp).connect(g).connect(ac.destination); o.start(at); o.stop(e + 0.02);
+  return o;
+}
+$('btnDemo').onclick = () => {
+  ensureAC();
+  if (demo) { demo.oscs.forEach(o => { try { o.stop(); } catch (e) { } }); clearTimeout(demo.h); demo = null; $('btnDemo').textContent = '🔊 試聽範例'; return; }
+  const ch = buildChart(state.song, state.from, state.to, spd()), t0 = ac.currentTime + 0.2;
+  const oscs = ch.notes.map(n => tone(t0 + n.t, n.dur, n.p));
+  demo = { oscs, h: setTimeout(() => { demo = null; $('btnDemo').textContent = '🔊 試聽範例'; }, (ch.lengthSec + 0.6) * 1000) };
+  $('btnDemo').textContent = '⏹ 停止試聽';
+};
+
+// ---------- 遊戲 ----------
+$('btnStart').onclick = () => startGame();
+$('btnBack').onclick = () => { stopGame(); show('home'); micMsg(); };
+$('rHome').onclick = () => { show('home'); refreshHome(); };
+$('rAgain').onclick = () => startGame();
+$('rPractice').onclick = () => {
+  const w = G && G.worst;
+  if (w) {
+    state.from = w; state.to = Math.min(state.song.measures.length, w + 1);
+    if (G.accuracy < 0.9) state.bpm = Math.max(BPM_MIN, Math.ceil(state.bpm / 10) * 10 - 10);
+    refreshHome();
+  }
+  startGame();
+};
+
+async function startGame() {
+  ensureAC(); if (demo) $('btnDemo').click();
+  let mode = state.mode;
+  if (mode === 'mic' && !micOn) {
+    const ok = await enableMic();
+    if (!ok) { toast('改用點螢幕模擬模式', 3500); mode = 'sim'; }
+    else calibUntil = 0;
+  }
+  if (mode === 'mic' && analyser.fftSize !== INSTRUMENTS[state.inst].bufSize) { analyser.fftSize = INSTRUMENTS[state.inst].bufSize; tbuf = new Float32Array(analyser.fftSize); }
+  const s = state.song, chart = buildChart(s, state.from, state.to, spd());
+  const ic = INSTRUMENTS[state.inst], sc = ic.winScale * Math.max(0.6, Math.min(1 / spd(), 2));
+  const d = DIFFS[state.diff];
+  const cfg = { ...d, perfWin: d.perfWin * sc, okWin: d.okWin * sc, lat: state.lat / 1000 };
+  const lead = s.beats * chart.spb, T0 = ac.currentTime + 0.5 + lead;
+  chart.notes.forEach(n => { n.t += T0; const l = laneFor(n.p, state.inst); n.lane = l.lane; n.finger = l.finger; });
+  if (state.metro) {
+    for (let i = 0; i < s.beats; i++) click(T0 - lead + i * chart.spb, i === 0);
+    const nb = Math.ceil(chart.lengthSec / chart.spb); for (let i = 0; i < nb; i++) click(T0 + i * chart.spb, i % s.beats === 0);
+  }
+  const oscs = state.guide ? chart.notes.map(n => tone(n.t, n.dur, n.p, 0.12)) : [];
+  if ((state.guide || state.metro) && mode === 'mic') toast('有開輔助聲音,建議戴耳機,以免麥克風收到', 3500);
+  G = {
+    oscs, mode, chart, cfg, T0, notes: chart.notes, frames: [], st: { lastClaimT: -9 }, score: 0, combo: 0, maxCombo: 0,
+    cnt: { perfect: 0, ok: 0, miss: 0 }, pitchOK: 0, rhythmOK: 0, popups: [], parts: [], missBy: {}, total: chart.notes.length,
+    ended: false, cents: 0, shownNote: '', lookAhead: 3 * chart.spb, lastTapMsg: 0,
+  };
+  $('hScore').textContent = '0'; $('hCombo').textContent = ''; $('hAcc').textContent = mode === 'mic' ? '聽你的琴聲中…' : '點對應的弦!'; $('pBar').style.width = '0';
+  show('play'); resizeCV(); cancelAnimationFrame(raf); cancelAnimationFrame(tunerRaf);
+  raf = requestAnimationFrame(tick);
+}
+function stopGame() { cancelAnimationFrame(raf); if (G) { G.ended = true; (G.oscs || []).forEach(o => { try { o.stop(); } catch (e) { } }); } }
+
+const cv = $('cv'), g2 = cv.getContext('2d');
+let CW = 0, CH = 0;
+function resizeCV() {
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  CW = r.width; CH = r.height; cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', () => { if ($('play').classList.contains('on')) resizeCV(); });
+const laneX = i => 12 + (CW - 24) / 4 * (i + 0.5);
+
+cv.addEventListener('pointerdown', e => {
+  if (!G || G.ended || G.mode !== 'sim') return;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left;
+  const lane = Math.max(0, Math.min(3, Math.floor((x - 12) / ((CW - 24) / 4))));
+  const now = ac.currentTime;
+  let best = null, bd = 9;
+  for (const n of G.notes) {
+    if (n.done || n.lane !== lane) continue;
+    const dt = Math.abs(now - (n.t + G.cfg.lat));
+    if (dt <= G.cfg.okWin + 0.05 && dt < bd) { best = n; bd = dt; }
+  }
+  if (best) { const err = now - (best.t + G.cfg.lat); resolve(best, { type: Math.abs(err) <= G.cfg.perfWin ? 'perfect' : 'ok', cents: 0, err, hint: err < -0.05 ? '稍早' : err > 0.05 ? '稍晚' : '', heard: true }, now); }
+  else addPopup('點太早或沒有音符', laneX(lane), judgeY() - 20, '#b9b0e8', now);
+});
+
+function judgeY() { return Math.round(CH * 0.45); }
+function addPopup(text, x, y, color, now) { G.popups.push({ text, x, y, color, t: now }); }
+
+function resolve(nt, r, now) {
+  nt.done = true; nt.res = r.type; nt.resT = now;
+  const x = laneX(nt.lane), y = judgeY();
+  if (r.type === 'miss') {
+    G.cnt.miss++; G.combo = 0; G.missBy[nt.m] = (G.missBy[nt.m] || 0) + 1;
+    addPopup(r.hint, x, y - 30, '#ff8fa3', now);
+  } else {
+    G.cnt[r.type]++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
+    const pts = (r.type === 'perfect' ? 100 : 60) * multFor(G.combo);
+    G.score += Math.round(pts);
+    addPopup(r.type === 'perfect' ? '完美!' : '不錯!' + (r.hint ? ' ' + r.hint : ''), x, y - 30, r.type === 'perfect' ? '#ffd166' : '#06d6a0', now);
+    for (let i = 0; i < (r.type === 'perfect' ? 14 : 7); i++) G.parts.push({ x, y, a: Math.random() * 6.283, v: 60 + Math.random() * 140, t: now, c: LANE_COLORS[nt.lane] });
+  }
+  if (r.heard) {
+    if (Math.abs(r.cents) <= G.cfg.okCents) G.pitchOK++;
+    if (Math.abs(r.err) <= G.cfg.perfWin) G.rhythmOK++;
+  }
+  const hit = G.cnt.perfect + G.cnt.ok;
+  $('hScore').textContent = G.score;
+  $('hCombo').textContent = G.combo >= 2 ? `🔥 ${G.combo}` : '';
+  $('hAcc').textContent = `命中 ${hit} / ${G.total}`;
+  $('pBar').style.width = Math.min(100, hit / G.total * 100) + '%';
+}
+
+function tick() {
+  if (!G || G.ended) return;
+  const now = ac.currentTime;
+  if (G.mode === 'mic') {
+    const fr = readFrame(); G.frames.push(fr);
+    while (G.frames.length && G.frames[0].t < now - 4) G.frames.shift();
+    if (fr.f > 0) {
+      const target = G.notes.find(n => !n.done && n.t - now < 1.2 && n.t + G.cfg.okWin + 0.3 > now);
+      const midi = 69 + 12 * Math.log2(fr.f / 440), mr = Math.round(midi);
+      let c = (midi - mr) * 100;
+      if (target) { const cc = centsBetween(fr.f, midiToFreq(target.p)); if (Math.abs(cc) <= 300) c = cc; }
+      G.cents += (Math.max(-100, Math.min(100, c)) - G.cents) * 0.5; G.shownNote = noteName(mr); G.heardAt = now;
+    } else if (!G.heardAt || now - G.heardAt > 0.25) { G.shownNote = ''; G.cents *= 0.8; }
+    for (const nt of G.notes) {
+      if (nt.done || nt.t - now > 1.6) continue;
+      const r = evalNote(nt, G.frames, now, G.cfg, G.st);
+      if (r) resolve(nt, r, now);
+    }
+  } else {
+    for (const nt of G.notes) if (!nt.done && now > nt.t + G.cfg.lat + G.cfg.okWin + 0.1) resolve(nt, { type: 'miss', cents: 0, err: 0, hint: '沒彈到', heard: false }, now);
+  }
+  draw(now);
+  if (G.notes.every(n => n.done) && now > G.T0 + G.chart.lengthSec + 0.4) { finish(); return; }
+  raf = requestAnimationFrame(tick);
+}
+
+function finish() {
+  G.ended = true;
+  const hit = G.cnt.perfect + G.cnt.ok, acc = hit / G.total, stars = starsFor(acc);
+  G.accuracy = acc;
+  const worstArr = Object.entries(G.missBy).sort((a, b) => b[1] - a[1]);
+  G.worst = worstArr.length ? +worstArr[0][0] : 0;
+  $('rStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  const msgs = ['沒關係,我們慢一點再試一次!', '不錯的開始!再練一次會更穩。', '很棒!再一點點就三顆星了。', '太厲害了!這一段你已經掌握了 🎉'];
+  let m = msgs[stars];
+  const up = Math.floor(state.bpm / 10) * 10 + 10, dn = Math.ceil(state.bpm / 10) * 10 - 10;
+  if (acc >= 0.9 && up <= BPM_MAX) m += ` 可以挑戰更快一點(♩=${up})。`;
+  else if (acc < 0.4 && dn >= BPM_MIN) m += ` 建議先降到 ♩=${dn}。`;
+  $('rMsg').textContent = m;
+  $('rScore').textContent = G.score; $('rCombo').textContent = G.maxCombo;
+  $('rPitch').textContent = G.mode === 'mic' ? Math.round(G.pitchOK / G.total * 100) + '%' : '—';
+  $('rRhythm').textContent = Math.round(G.rhythmOK / G.total * 100) + '%';
+  $('rHard').innerHTML = worstArr.length
+    ? '<b>難點小節</b>:' + worstArr.slice(0, 3).map(([k, v]) => `第 ${k} 小節(${v} 個音要再練)`).join('、')
+    : '<b>這次沒有難點小節,全部都有彈到!</b>';
+  $('rPractice').style.display = worstArr.length ? '' : 'none';
+  try {
+    const key = bestKey(), old = JSON.parse(localStorage.getItem(key) || 'null');
+    if (!old || G.score > old.score) localStorage.setItem(key, JSON.stringify({ stars, score: G.score }));
+  } catch (e) { }
+  show('result');
+}
+
+// ---------- 繪圖 ----------
+function rr(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); }
+function draw(now) {
+  const W = CW, H = CH, jy = judgeY(), s = state.song, ch = G.chart;
+  g2.clearRect(0, 0, W, H);
+  const lw = (W - 24) / 4, pps = jy / G.lookAhead, ic = INSTRUMENTS[state.inst];
+  // 軌道
+  for (let i = 0; i < 4; i++) {
+    g2.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.07)'; g2.fillRect(12 + lw * i, 0, lw, jy + 40);
+    g2.strokeStyle = LANE_COLORS[i] + '55'; g2.lineWidth = 2; g2.beginPath(); g2.moveTo(laneX(i), 0); g2.lineTo(laneX(i), jy); g2.stroke();
+  }
+  // 小節線
+  g2.font = '12px system-ui'; g2.textAlign = 'left';
+  for (const m of s.measures) {
+    if (m.n < state.from || m.n > state.to) continue;
+    const t = G.T0 + (m.start - ch.startBeat) * ch.spb, y = jy - (t - now) * pps;
+    if (y < -10 || y > jy + 20) continue;
+    g2.strokeStyle = 'rgba(255,255,255,.25)'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(12, y); g2.lineTo(W - 12, y); g2.stroke();
+    g2.fillStyle = 'rgba(255,255,255,.55)'; g2.fillText('第 ' + m.n + ' 小節', 16, y - 4);
+  }
+  // 倒數
+  const beatNow = (now - (G.T0 - s.beats * ch.spb)) / ch.spb;
+  if (now < G.T0) {
+    const left = Math.ceil(s.beats - beatNow);
+    if (beatNow >= 0 && left >= 1 && left <= s.beats) { g2.fillStyle = 'rgba(255,255,255,.9)'; g2.font = '800 96px system-ui'; g2.textAlign = 'center'; g2.fillText(left, W / 2, jy * 0.45); }
+    g2.font = '600 16px system-ui'; g2.fillStyle = '#ffd166'; g2.textAlign = 'center'; g2.fillText(G.mode === 'mic' ? '預備…聽到第一拍就開始拉' : '預備…', W / 2, jy * 0.45 + 40);
+  }
+  // 判定線
+  const pulse = (Math.floor(beatNow) !== G.lastBeat) ? (G.lastBeat = Math.floor(beatNow), G.beatT = now) : 0;
+  const bp = Math.max(0, 1 - (now - (G.beatT || 0)) / 0.2);
+  g2.strokeStyle = `rgba(255,209,102,${0.7 + 0.3 * bp})`; g2.lineWidth = 4 + 3 * bp; g2.shadowColor = '#ffd166'; g2.shadowBlur = 14 * (0.4 + bp);
+  g2.beginPath(); g2.moveTo(12, jy); g2.lineTo(W - 12, jy); g2.stroke(); g2.shadowBlur = 0;
+  // 音符
+  const r0 = Math.min(30, lw * 0.36);
+  for (const n of G.notes) {
+    const y = jy - (n.t - now) * pps;
+    if (n.done) {
+      const age = now - n.resT; if (age > 0.35 || n.res === 'miss') continue;
+      const sc = 1 + age * 2.2; g2.globalAlpha = 1 - age / 0.35;
+      g2.fillStyle = LANE_COLORS[n.lane]; g2.beginPath(); g2.arc(laneX(n.lane), jy, r0 * sc, 0, 6.283); g2.fill(); g2.globalAlpha = 1; continue;
+    }
+    if (y < -60 || y > jy + 34) continue;
+    const x = laneX(n.lane), col = LANE_COLORS[n.lane], tail = Math.max(0, n.dur * pps - r0);
+    if (n.dur > G.chart.spb * 1.4) { g2.fillStyle = col + '66'; rr(x - r0 * 0.4, y - tail, r0 * 0.8, tail, 8); g2.fill(); }
+    const late = y > jy + 6; g2.globalAlpha = late ? 0.45 : 1;
+    g2.fillStyle = col; g2.strokeStyle = '#fff'; g2.lineWidth = 3; g2.beginPath(); g2.arc(x, y, r0, 0, 6.283); g2.fill(); g2.stroke();
+    g2.fillStyle = '#20154f'; g2.textAlign = 'center'; g2.font = `800 ${Math.round(r0 * 0.78)}px system-ui`; g2.fillText(NOTE_NAMES[n.p % 12], x, y + r0 * 0.28);
+    g2.font = `700 ${Math.round(r0 * 0.46)}px system-ui`; g2.fillStyle = '#fff';
+    g2.fillText(n.finger < 0 ? '?' : n.finger === 0 ? '空弦' : n.finger + '指', x, y + r0 + 14);
+    g2.globalAlpha = 1;
+  }
+  // 粒子與提示
+  G.parts = G.parts.filter(p => now - p.t < 0.6);
+  for (const p of G.parts) { const a = now - p.t; g2.globalAlpha = 1 - a / 0.6; g2.fillStyle = p.c; g2.beginPath(); g2.arc(p.x + Math.cos(p.a) * p.v * a, p.y + Math.sin(p.a) * p.v * a, 4, 0, 6.283); g2.fill(); }
+  g2.globalAlpha = 1;
+  G.popups = G.popups.filter(p => now - p.t < 0.9);
+  g2.font = '800 20px system-ui'; g2.textAlign = 'center';
+  for (const p of G.popups) { const a = now - p.t; g2.globalAlpha = 1 - a / 0.9; g2.fillStyle = p.color; g2.fillText(p.text, p.x, p.y - a * 40); }
+  g2.globalAlpha = 1;
+  // 弦名標籤
+  for (let i = 0; i < 4; i++) {
+    const x = laneX(i), y = jy + 26; g2.fillStyle = LANE_COLORS[i]; g2.beginPath(); g2.arc(x, y, 15, 0, 6.283); g2.fill();
+    g2.fillStyle = '#20154f'; g2.font = '800 16px system-ui'; g2.textAlign = 'center'; g2.fillText(ic.names[i], x, y + 6);
+  }
+  // 音準表
+  const my = jy + 56, mw = W - 48, mx = 24;
+  g2.fillStyle = '#2a2060'; rr(mx, my, mw, 16, 8); g2.fill();
+  const okc = G.cfg.okCents, pc = G.cfg.perfCents;
+  g2.fillStyle = 'rgba(6,214,160,.25)'; g2.fillRect(mx + mw * (0.5 - okc / 200), my, mw * okc / 100, 16);
+  g2.fillStyle = 'rgba(6,214,160,.5)'; g2.fillRect(mx + mw * (0.5 - pc / 200), my, mw * pc / 100, 16);
+  if (G.mode === 'mic') {
+    if (G.shownNote) { g2.fillStyle = Math.abs(G.cents) <= pc ? '#06d6a0' : '#ffd166'; const nx = mx + mw * (0.5 + G.cents / 200); g2.fillRect(nx - 3, my - 3, 6, 22); }
+    g2.font = '600 13px system-ui'; g2.fillStyle = '#b9b0e8'; g2.textAlign = 'left'; g2.fillText('偏低', mx, my + 32); g2.textAlign = 'right'; g2.fillText('偏高', mx + mw, my + 32);
+    g2.textAlign = 'center'; g2.font = '800 18px system-ui'; g2.fillStyle = '#fff';
+    g2.fillText(G.shownNote ? '聽到 ' + G.shownNote : '', W / 2, my + 32);
+  } else { g2.font = '600 13px system-ui'; g2.fillStyle = '#b9b0e8'; g2.textAlign = 'center'; g2.fillText('模擬模式不判斷音準', W / 2, my + 32); }
+  drawStaff(now, jy + 100);
+}
+
+function drawStaff(now, top) {
+  const H = CH, W = CW, s = state.song, h = H - top - 8, ch = G.chart;
+  if (h < 70) return;
+  const nx = G.notes.find(n => !n.done) || G.notes[G.notes.length - 1];
+  const PER = 3; // 視窗寬度 3 小節;左邊只留上一小節,隨時間平滑往左捲動
+  // 目前時間對應的「小節座標」(小數):整數部分=小節索引(從0),小數=小節內進度
+  const beat = ch.startBeat + (now - G.T0) / ch.spb;
+  let f = state.from - 1;
+  for (let k = state.from; k <= state.to; k++) {
+    const m = s.measures[k - 1];
+    if (beat >= m.start) f = k - 1 + Math.min(1, (beat - m.start) / Math.max(m.len, 1));
+    else break;
+  }
+  const left = Math.max(f - 1, state.from - 1); // 視窗左緣(小節座標)
+  g2.fillStyle = 'rgba(255,255,255,.06)'; rr(8, top, W - 16, h, 12); g2.fill();
+  const sp = Math.max(8, Math.min(20, (h - 44) / 6.6)), midY = top + h / 2 + 8, x0 = 66, x1 = W - 16, mw = (x1 - x0) / PER;
+  const X = mf => x0 + (mf - left) * mw; // 小節座標 → x
+  g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2;
+  for (let i = -2; i <= 2; i++) { g2.beginPath(); g2.moveTo(14, midY + i * sp); g2.lineTo(x1, midY + i * sp); g2.stroke(); }
+  const cl = s.clef, bottomY = midY + 2 * sp, cy = bottomY - (cl.line - 1) * sp;
+  g2.fillStyle = '#fff'; g2.textAlign = 'center'; g2.font = `italic 700 ${Math.round(sp * 2.7)}px Georgia, serif`;
+  g2.fillText(cl.sign, 34, cy + sp * 0.9);
+  if (s.fifths) { g2.font = '700 12px system-ui'; g2.fillStyle = '#ffd166'; g2.fillText(Math.abs(s.fifths) + (s.fifths > 0 ? '♯' : '♭'), 52, midY - 3.4 * sp); }
+  const ref = cl.sign === 'C' ? 28 + (3 - cl.line) * 0 : cl.sign === 'G' ? 34 : 22;
+  const keyAlt = {}; (s.fifths > 0 ? SHARP_ORDER.slice(0, s.fifths) : FLAT_ORDER.slice(0, -s.fifths)).forEach(k => keyAlt[k] = s.fifths > 0 ? 1 : -1);
+  // 裁切:譜只畫在譜號右邊,捲動時舊小節不會蓋到譜號
+  g2.save(); g2.beginPath(); g2.rect(x0 - 4, top, x1 - x0 + 8, h); g2.clip();
+  for (let k = Math.max(state.from, Math.floor(left) + 1 - 1); k <= state.to && k - 1 < left + PER + 1; k++) {
+    const m = s.measures[k - 1], mx0 = X(k - 1);
+    if (mx0 + mw < x0 - 4) continue;
+    const cur = m.n === nx.m;
+    if (cur) { g2.fillStyle = 'rgba(255,209,102,.10)'; g2.fillRect(mx0, midY - 3.2 * sp, mw, 6.4 * sp); }
+    g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2; g2.beginPath(); g2.moveTo(mx0 + mw, midY - 2 * sp); g2.lineTo(mx0 + mw, midY + 2 * sp); g2.stroke();
+    g2.fillStyle = cur ? '#ffd166' : '#b9b0e8'; g2.font = '600 11px system-ui'; g2.textAlign = 'left'; g2.fillText(m.n, mx0 + 3, top + 14);
+    for (const r of s.rests || []) {
+      if (r.m !== m.n) continue;
+      const len = Math.max(m.len, 1), full = r.d >= len - 1e-6;
+      const x = full ? mx0 + mw / 2 : mx0 + 12 + (r.b - m.start) / len * (mw - 24);
+      g2.fillStyle = '#b9b0e8'; g2.strokeStyle = '#b9b0e8'; g2.lineWidth = 1.6;
+      if (full || r.d >= 4) { g2.fillRect(x - sp * 0.7, midY - sp, sp * 1.4, sp * 0.5); }          // 全休止:掛在第4線下
+      else if (r.d >= 2) { g2.fillRect(x - sp * 0.7, midY - sp * 0.5, sp * 1.4, sp * 0.5); }        // 二分休止:坐在第3線上
+      else if (r.d >= 1) {                                                                          // 四分休止:鋸齒
+        g2.beginPath(); g2.moveTo(x - sp * 0.3, midY - sp * 1.4); g2.lineTo(x + sp * 0.3, midY - sp * 0.6); g2.lineTo(x - sp * 0.3, midY + sp * 0.1);
+        g2.lineTo(x + sp * 0.3, midY + sp * 0.8); g2.quadraticCurveTo(x - sp * 0.5, midY + sp * 0.7, x - sp * 0.2, midY + sp * 1.3); g2.stroke();
+      } else {                                                                                      // 八分休止:圓點加斜線
+        g2.beginPath(); g2.arc(x - sp * 0.3, midY - sp * 0.4, sp * 0.28, 0, 6.283); g2.fill();
+        g2.beginPath(); g2.moveTo(x + sp * 0.3, midY - sp * 0.6); g2.lineTo(x - sp * 0.1, midY + sp * 0.9); g2.stroke();
+      }
+    }
+    for (const n of s.notes) {
+      if (n.m !== m.n) continue;
+      const x = mx0 + 12 + (n.b - m.start) / Math.max(m.len, 1) * (mw - 24);
+      const pos = n.dia - ref, y = midY - pos * sp / 2;
+      if (Math.abs(pos) > 9) continue;
+      g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2;
+      for (let p = 6; p <= Math.abs(pos); p += 2) { const ly = midY - Math.sign(pos) * p * sp / 2; g2.beginPath(); g2.moveTo(x - 9, ly); g2.lineTo(x + 9, ly); g2.stroke(); }
+      const gt = G.notes.find(q => q.m === n.m && Math.abs(q.b - n.b) < 1e-6);
+      const isCur = gt && gt === nx, done = gt && gt.done;
+      g2.fillStyle = isCur ? '#ffd166' : done ? (gt.res === 'miss' ? '#ef476f' : '#06d6a0') : '#fff'; g2.strokeStyle = g2.fillStyle; g2.lineWidth = 1.5;
+      g2.beginPath(); g2.ellipse(x, y, sp * 0.68, sp * 0.5, -0.3, 0, 6.283);
+      if (n.d >= 2) g2.stroke(); else g2.fill();
+      if (n.d < 4) {
+        const up = pos < 0, sx = up ? x + sp * 0.62 : x - sp * 0.62, ey = up ? y - sp * 3 : y + sp * 3;
+        g2.beginPath(); g2.moveTo(sx, y); g2.lineTo(sx, ey); g2.stroke();
+        if (n.d < 1) { g2.beginPath(); g2.moveTo(sx, ey); g2.quadraticCurveTo(sx + sp * 0.9, ey + (up ? sp : -sp), sx + sp * 0.5, ey + (up ? sp * 1.8 : -sp * 1.8)); g2.stroke(); }
+      }
+      if ((n.alter || 0) !== (keyAlt[n.step] || 0)) { g2.font = `${Math.round(sp * 1.5)}px system-ui`; g2.textAlign = 'right'; g2.fillText(n.alter > 0 ? '♯' : n.alter < 0 ? '♭' : '♮', x - sp, y + sp * 0.5); }
+    }
+  }
+  g2.restore();
+  // 播放線:目前拍的位置(固定在視窗約 1/4 處,譜往左移動經過它)
+  const px = X(f);
+  g2.strokeStyle = 'rgba(255,209,102,.9)'; g2.lineWidth = 2; g2.beginPath(); g2.moveTo(px, midY - 3.2 * sp); g2.lineTo(px, midY + 3.2 * sp); g2.stroke();
+}
+
+// ---------- 啟動 ----------
+loadBuiltin();
+
+</script>
+<a href="../" id="homeLink" style="position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:9999;background:#4c3fb8;color:#fff;border-radius:999px;padding:8px 14px;font:700 14px system-ui;text-decoration:none;opacity:.85;box-shadow:0 2px 8px #0005">🏠 回首頁</a></body>
+</html>

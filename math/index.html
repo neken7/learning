@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>看圖學數學（一到三年級）</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --ink:#f1f5f9; --muted:#a3b1c6; --brand:#3b82f6; --ok:#4ade80; --bad:#f87171; --line:#475569; }
+  * { box-sizing:border-box; }
+  html { color-scheme:dark; }
+  body { margin:0; font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--ink); font-size:19px;
+         padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 24px); }
+  .wrap { max-width:600px; margin:0 auto; }
+  h1 { font-size:30px; margin:10px 0 6px; }
+  .sub { color:var(--muted); font-size:18px; margin-bottom:18px; line-height:1.6; }
+  .card { background:var(--card); border-radius:18px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,.4); margin-bottom:14px; }
+  .mods { display:grid; gap:12px; }
+  .mod { display:flex; align-items:center; gap:14px; text-align:left; width:100%; border:1px solid #334155; background:var(--card); border-radius:16px; padding:18px;
+         cursor:pointer; color:var(--ink); }
+  .mod .ic { font-size:36px; width:54px; text-align:center; }
+  .mod .t { font-size:22px; font-weight:700; }
+  .mod .d { font-size:17px; color:var(--muted); margin-top:4px; line-height:1.5; }
+  .tag { display:inline-block; font-size:14px; background:#312e81; color:#c7d2fe; border-radius:999px; padding:2px 10px; margin-left:8px; vertical-align:middle; font-weight:600; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 10px; }
+  .back { border:none; background:#334155; border-radius:999px; padding:10px 16px; font-size:18px; cursor:pointer; color:var(--ink); }
+  .back:disabled { opacity:.35; cursor:default; }
+  .stars { font-size:18px; color:var(--muted); }
+  .mtitle { font-size:25px; font-weight:700; margin:0 0 6px; }
+  .intro { font-size:17px; color:var(--muted); line-height:1.6; margin-bottom:12px; }
+  .visual { display:flex; justify-content:center; padding:12px 0; min-height:60px; }
+  .visual svg { max-width:100%; height:auto; }
+  .q { font-size:26px; line-height:1.55; margin:10px 0 16px; font-weight:700; text-align:center; }
+  .opts { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .opt { border:2px solid var(--line); background:#0f172a; border-radius:14px; padding:16px 8px; font-size:30px; font-weight:700; cursor:pointer; color:var(--ink); }
+  .opt:disabled { cursor:default; }
+  .opt.right { border-color:var(--ok); background:#14532d; color:#bbf7d0; }
+  .opt.wrong { border-color:var(--bad); background:#450a0a; color:#fecaca; opacity:.8; }
+  .opts.words { grid-template-columns:1fr; }
+  .opts.words .opt { font-size:21px; font-weight:600; padding:15px 12px; }
+  .hintBtn { margin-top:14px; width:100%; border:2px dashed #ca8a04; background:#422006; color:#fde68a; border-radius:12px; padding:12px; font-size:18px; cursor:pointer; }
+  .box { margin-top:14px; border-radius:12px; padding:14px 16px; font-size:19px; line-height:1.7; }
+  .box.hint { background:#422006; color:#fde68a; }
+  .box.ok { background:#14532d; color:#dcfce7; }
+  .box.bad { background:#450a0a; color:#fee2e2; }
+  .btn { width:100%; border:none; background:var(--brand); color:#fff; border-radius:14px; padding:16px; font-size:21px; cursor:pointer; margin-top:14px; font-weight:700; }
+  .parent { font-size:16px; color:var(--muted); line-height:1.7; border-top:1px solid #334155; margin-top:16px; padding-top:12px; }
+  .story { background:#0f172a; border-left:5px solid var(--brand); padding:14px 16px; border-radius:10px; font-size:22px; line-height:1.8; margin:4px 0 6px; }
+  .stepLabel { font-size:16px; color:#93c5fd; font-weight:700; text-align:center; margin-top:10px; }
+  .reviewBanner { background:#312e81; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:18px; font-weight:600; margin-bottom:12px; text-align:center; }
+  .rvNav { display:flex; gap:10px; margin-top:16px; }
+  .rvNav button { flex:1; padding:12px; }
+  .hidden { display:none !important; }
+  .foot { font-size:15px; color:var(--muted); text-align:center; margin-top:12px; line-height:1.7; }
+</style>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-192.png"></head>
+<body>
+<div class="wrap">
+
+  <!-- 首頁 -->
+  <div id="home">
+    <h1>看圖學數學 🧮</h1>
+    <div class="sub">先看圖、再想想、最後才算。每題都可以看「提示」，答完會告訴你為什麼。</div>
+    <div class="mods" id="modList"></div>
+    <div class="foot">題目每次隨機產生，可以一直練習。<br>建議每天練 10 分鐘，比一次練很久更有效。</div>
+  </div>
+
+  <!-- 練習 -->
+  <div id="play" class="hidden">
+    <div class="top">
+      <button class="back" id="backBtn">← 回首頁</button>
+      <button class="back" id="prevBtn" disabled>↩ 看上一步</button>
+    </div>
+    <div class="top" style="margin:0 0 10px 4px"><div class="stars" id="stars"></div><button class="back" id="soundBtn">🔊 音效開</button></div>
+    <div class="card" id="liveCard">
+      <div class="mtitle" id="mTitle"></div>
+      <div class="intro" id="mIntro"></div>
+      <div class="story hidden" id="story"></div>
+      <div class="visual" id="visual"></div>
+      <div class="stepLabel hidden" id="stepLabel"></div>
+      <div class="q" id="question"></div>
+      <div class="opts" id="options"></div>
+      <button class="hintBtn" id="hintBtn">💡 看提示</button>
+      <div class="box hint hidden" id="hintBox"></div>
+      <div class="box hidden" id="fbBox"></div>
+      <button class="btn hidden" id="nextBtn">下一題 →</button>
+      <div class="parent" id="parentTip"></div>
+    </div>
+
+    <!-- 回看上一步（只能看） -->
+    <div class="card hidden" id="reviewCard">
+      <div class="reviewBanner" id="rvBanner"></div>
+      <div class="story" id="rvStory"></div>
+      <div class="visual" id="rvVisual"></div>
+      <div class="q" id="rvQ"></div>
+      <div class="opts" id="rvOpts"></div>
+      <div class="box" id="rvFb"></div>
+      <div class="rvNav">
+        <button class="back" id="rvPrev">← 再上一步</button>
+        <button class="back" id="rvNext">下一步 →</button>
+      </div>
+      <button class="btn" id="rvBack">回到目前的題目</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 小工具 ---------- */
+const $ = id => document.getElementById(id);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function makeOptions(ans, trap){
+  const s = new Set([ans]);
+  [].concat(trap ?? []).forEach(t => { if (s.size < 4 && t >= 0 && t !== ans) s.add(t); });
+  const cand = shuffle([ans+1, ans-1, ans+2, ans-2, ans+10, ans-10, ans+3, ans-3]);
+  for (const v of cand) { if (s.size >= 4) break; if (v >= 0) s.add(v); }
+  return shuffle([...s]);
+}
+const RED="#ef4444", BLUE="#3b82f6", GREEN="#22c55e", GRAY="#cbd5e1", INK="#f1f5f9";
+const svg = (w,h,body) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang TC,Microsoft JhengHei,sans-serif">${body}</svg>`;
+const txt = (x,y,s,opt={}) => `<text x="${x}" y="${y}" font-size="${(opt.size||15)+2}" fill="${opt.fill||INK}" text-anchor="${opt.anchor||'middle'}" font-weight="${opt.bold?700:400}">${s}</text>`;
+
+/* 一排圓點（湊十用） */
+function dotRow(n, a, fillRest){
+  let s=""; const w=n*36+8;
+  for(let i=0;i<n;i++){
+    const cx=4+18+i*36, cy=22;
+    if(i<a) s+=`<circle cx="${cx}" cy="${cy}" r="14" fill="${RED}"/>`;
+    else if(fillRest) s+=`<circle cx="${cx}" cy="${cy}" r="14" fill="${BLUE}"/>`;
+    else s+=`<circle cx="${cx}" cy="${cy}" r="13" fill="#0f172a" stroke="${BLUE}" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+  }
+  return svg(w,46,s);
+}
+
+/* 十格板 */
+function frame(cells, x0, label){
+  let s=`<rect x="${x0}" y="4" width="180" height="72" rx="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>`;
+  for(let i=1;i<5;i++) s+=`<line x1="${x0+i*36}" y1="4" x2="${x0+i*36}" y2="76" stroke="#475569" stroke-width="1.5"/>`;
+  s+=`<line x1="${x0}" y1="40" x2="${x0+180}" y2="40" stroke="#475569" stroke-width="1.5"/>`;
+  cells.forEach((c,i)=>{
+    const cx=x0+18+(i%5)*36, cy=4+18+Math.floor(i/5)*36;
+    if(c==="a") s+=`<circle cx="${cx}" cy="${cy}" r="13" fill="${RED}"/>`;
+    if(c==="b") s+=`<circle cx="${cx}" cy="${cy}" r="13" fill="${BLUE}"/>`;
+    if(c==="x") s+=`<circle cx="${cx}" cy="${cy}" r="13" fill="${RED}" opacity=".25"/><line x1="${cx-10}" y1="${cy-10}" x2="${cx+10}" y2="${cy+10}" stroke="${INK}" stroke-width="2.5"/><line x1="${cx+10}" y1="${cy-10}" x2="${cx-10}" y2="${cy+10}" stroke="${INK}" stroke-width="2.5"/>`;
+  });
+  if(label) s+=txt(x0+90, 98, label, {size:14, fill:"#a3b1c6"});
+  return s;
+}
+const fill = (arr,n) => { while(arr.length<n) arr.push(""); return arr; };
+
+/* 積木：長條=10，小方塊=1 */
+function blocks(t, o){
+  let s="", x=6;
+  for(let i=0;i<t;i++){
+    s+=`<rect x="${x}" y="6" width="16" height="160" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" rx="2"/>`;
+    for(let k=1;k<10;k++) s+=`<line x1="${x}" y1="${6+k*16}" x2="${x+16}" y2="${6+k*16}" stroke="#b45309" stroke-width="1"/>`;
+    x+=22;
+  }
+  x+= t>0 ? 14 : 0;
+  for(let j=0;j<o;j++){
+    const cx = x + (j%5)*20, cy = 150 - Math.floor(j/5)*20;
+    s+=`<rect x="${cx}" y="${cy}" width="16" height="16" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1.5" rx="2"/>`;
+  }
+  const w = x + (o>0 ? Math.min(o,5)*20 : 0) + 6;
+  return svg(Math.max(w,60), 172, s);
+}
+
+/* 排排站（乘法） */
+function arrayDots(r, c, showSums){
+  const sp=28, w=c*sp+16+(showSums?70:0), h=r*sp+12;
+  let s="";
+  for(let i=0;i<r;i++){
+    for(let j=0;j<c;j++) s+=`<circle cx="${14+j*sp}" cy="${14+i*sp}" r="10" fill="${i%2?BLUE:RED}"/>`;
+    if(showSums) s+=txt(c*sp+20, 19+i*sp, `→ ${c*(i+1)}`, {anchor:"start", size:15, bold:i===r-1});
+  }
+  return svg(w,h,s);
+}
+
+/* 一堆餅乾 / 分組 */
+function pile(N){
+  const per=10, sp=26, rows=Math.ceil(N/per);
+  let s="";
+  for(let i=0;i<N;i++) s+=`<circle cx="${14+(i%per)*sp}" cy="${14+Math.floor(i/per)*sp}" r="10" fill="#d97706" stroke="#92400e" stroke-width="1.5"/>`;
+  return svg(Math.min(N,per)*sp+4, rows*sp+4, s);
+}
+function groups(g, k){
+  const bw=50, gap=10, sp=24, h=k*sp+40;
+  let s="";
+  for(let i=0;i<g;i++){
+    const x=i*(bw+gap)+2;
+    s+=`<rect x="${x}" y="2" width="${bw}" height="${k*sp+12}" rx="8" fill="#3b2a1a" stroke="#fdba74" stroke-width="2"/>`;
+    for(let j=0;j<k;j++) s+=`<circle cx="${x+bw/2}" cy="${16+j*sp}" r="9" fill="#d97706" stroke="#92400e" stroke-width="1.5"/>`;
+    s+=txt(x+bw/2, k*sp+32, `第${i+1}人`, {size:13, fill:"#a3b1c6"});
+  }
+  return svg(g*(bw+gap)+4, h, s);
+}
+
+/* 線段圖 */
+function brace(x1, x2, y, label){
+  return `<path d="M${x1} ${y+8} V${y} H${x2} V${y+8}" fill="none" stroke="${INK}" stroke-width="2"/>` + txt((x1+x2)/2, y-6, label, {bold:true, size:17});
+}
+function barTotal(na, a, nb, b, unit, reveal){
+  const x0=10, W=320, sc=W/(a+b), wa=a*sc, wb=b*sc;
+  let s = brace(x0, x0+W, 30, reveal ? `${a+b}${unit}` : "？");
+  s+=`<rect x="${x0}" y="44" width="${wa}" height="36" fill="#7f1d1d" stroke="${RED}" stroke-width="2"/>`;
+  s+=`<rect x="${x0+wa}" y="44" width="${wb}" height="36" fill="#1e3a8a" stroke="${BLUE}" stroke-width="2"/>`;
+  s+=txt(x0+wa/2, 67, a, {bold:true}) + txt(x0+wa+wb/2, 67, b, {bold:true});
+  s+=txt(x0+wa/2, 100, na, {size:13, fill:"#a3b1c6"}) + txt(x0+wa+wb/2, 100, nb, {size:13, fill:"#a3b1c6"});
+  return svg(340, 108, s);
+}
+function barCompare(na, a, nb, b, unit, reveal){
+  const x0=64, W=262, sc=W/a, wa=a*sc, wb=b*sc;
+  let s = txt(4, 37, na, {anchor:"start", size:14}) + txt(4, 87, nb, {anchor:"start", size:14});
+  s+=`<rect x="${x0}" y="14" width="${wa}" height="34" fill="#7f1d1d" stroke="${RED}" stroke-width="2"/>` + txt(x0+wa/2, 36, a, {bold:true});
+  s+=`<rect x="${x0}" y="64" width="${wb}" height="34" fill="#1e3a8a" stroke="${BLUE}" stroke-width="2"/>` + txt(x0+wb/2, 86, b, {bold:true});
+  s+=`<rect x="${x0+wb}" y="64" width="${wa-wb}" height="34" fill="#0f172a" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s+=txt(x0+wb+(wa-wb)/2, 86, reveal ? `多 ${a-b}` : "？", {bold:true, size:16});
+  s+=`<line x1="${x0+wb}" y1="48" x2="${x0+wb}" y2="64" stroke="#94a3b8" stroke-dasharray="3 3"/>`;
+  return svg(340, 108, s);
+}
+function barRemain(a, b, unit, reveal){
+  const x0=10, W=320, sc=W/a, wb=b*sc, wr=(a-b)*sc;
+  let s = brace(x0, x0+W, 30, `原本 ${a}${unit}`);
+  s+=`<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#94a3b8" stroke-width="3"/></pattern></defs>`;
+  s+=`<rect x="${x0}" y="44" width="${wb}" height="36" fill="url(#hatch)" stroke="#64748b" stroke-width="2"/>`;
+  s+=`<rect x="${x0+wb}" y="44" width="${wr}" height="36" fill="#14532d" stroke="${GREEN}" stroke-width="2"/>`;
+  s+=txt(x0+wb/2, 100, `用掉 ${b}`, {size:13, fill:"#a3b1c6"});
+  s+=txt(x0+wb+wr/2, 67, reveal ? a-b : "？", {bold:true, size:17});
+  s+=txt(x0+wb+wr/2, 100, "剩下", {size:13, fill:"#a3b1c6"});
+  return svg(340, 108, s);
+}
+
+/* ---------- 單元 ---------- */
+const MODS = {
+  make10: {
+    icon:"🔟", title:"湊十：數的分合", grade:"一年級",
+    desc:"把一個數拆成兩部分，是加減法的地基。",
+    intro:"紅點已經有了，虛線的空位要補幾個，才會剛好湊滿？",
+    parent:"給家長：「10 可以拆成 3 和 7」這種分合，是之後進位、借位的關鍵。生活中可以用手指、硬幣問孩子「再幾個就到 10？」",
+    gen(){
+      const n = Math.random()<0.6 ? 10 : R(5,9), a = R(1,n-1);
+      return { visual:dotRow(n,a,false), after:dotRow(n,a,true),
+        q:`${a} 和幾合起來是 ${n}？`, answer:n-a,
+        hint:"數一數虛線的空位有幾個。",
+        explain:`${n} 可以拆成 ${a} 和 ${n-a}，所以 ${a} + ${n-a} = ${n}。` };
+    }
+  },
+  carry: {
+    icon:"➕", title:"進位加法：先湊十", grade:"一年級",
+    desc:"像 8 + 5 這種超過 10 的加法，用十格板一看就懂。",
+    intro:"左邊的十格板還沒滿，先把它補滿成 10，再看剩下幾個。",
+    parent:"給家長：「湊十法」比背答案更能讓孩子理解進位。答對後，請孩子用自己的話說「我是怎麼想的」。",
+    gen(){
+      const a=R(6,9), b=R(11-a,9), need=10-a, rest=b-need;
+      const before = svg(376,104, frame(fill(Array(a).fill("a"),10),2,`${a}`) + frame(fill(Array(b).fill("b"),10),194,`${b}`));
+      const after  = svg(376,104, frame(fill([...Array(a).fill("a"),...Array(need).fill("b")],10),2,"湊成 10") + frame(fill(Array(rest).fill("b"),10),194,`剩 ${rest}`));
+      return { visual:before, after,
+        q:`${a} + ${b} = ?`, answer:a+b,
+        hint:`${a} 還差 ${need} 個就湊成 10，可以從 ${b} 裡拿 ${need} 個過來。`,
+        explain:`把 ${b} 拆成 ${need} 和 ${rest}。<br>${a} + ${need} = 10，10 + ${rest} = <b>${a+b}</b>。` };
+    }
+  },
+  borrow: {
+    icon:"➖", title:"退位減法：先減到十", grade:"一年級",
+    desc:"像 13 − 5 這種要借位的減法，畫叉叉拿掉就懂了。",
+    intro:"右邊的不夠拿，先把右邊拿光變成 10，再從 10 裡面拿剩下的。",
+    parent:"給家長：這是「連減法」（先減到 10）。也可以教「破十法」（從 10 裡減，再加回個位），讓孩子挑自己喜歡的想法。",
+    gen(){
+      const a=R(11,18), ones=a-10, b=R(ones+1,9), more=b-ones;
+      const before = svg(376,104, frame(Array(10).fill("a"),2,"10") + frame(fill(Array(ones).fill("a"),10),194,`${ones}`));
+      const f1 = Array(10).fill("a"); for(let i=0;i<more;i++) f1[9-i]="x";
+      const after = svg(376,104, frame(f1,2,`拿掉 ${more}`) + frame(fill(Array(ones).fill("x"),10),194,`拿掉 ${ones}`));
+      return { visual:before, after,
+        q:`${a} − ${b} = ?`, answer:a-b,
+        hint:`先把右邊的 ${ones} 個拿掉，變成 10。${b} 還要再拿 ${more} 個。`,
+        explain:`把 ${b} 拆成 ${ones} 和 ${more}。<br>${a} − ${ones} = 10，10 − ${more} = <b>${a-b}</b>。` };
+    }
+  },
+  place: {
+    icon:"🧱", title:"十位和個位", grade:"一～二年級",
+    desc:"一條長條是 10，一個小方塊是 1，認識數字是怎麼組成的。",
+    intro:"黃色長條一條是 10，藍色小方塊一個是 1。",
+    parent:"給家長：位值是二年級二位數加減的基礎。可以用 10 元硬幣和 1 元硬幣來玩：「3 個十元、4 個一元是多少？」",
+    gen(){
+      const t=R(1,9), o=R(0,9), N=t*10+o, v=blocks(t,o);
+      if(Math.random()<0.6){
+        return { visual:v, q:"圖中一共是多少？", answer:N,
+          hint:"先數長條（10、20、30…），再一個一個加上小方塊。",
+          explain:`${t} 條長條是 ${t*10}，${o} 個小方塊是 ${o}，合起來是 <b>${N}</b>。<br>${N} 的十位是 ${t}，個位是 ${o}。` };
+      }
+      return { visual:v, q:`${N} 裡面有幾個「十」？`, answer:t,
+        hint:"數一數有幾條黃色長條。",
+        explain:`${N} 的十位是 ${t}，代表有 <b>${t}</b> 個十；個位是 ${o}，代表有 ${o} 個一。` };
+    }
+  },
+  multiply: {
+    icon:"✖️", title:"乘法：排排站", grade:"二年級",
+    desc:"乘法就是「好幾個一樣多」，排成方陣一看就懂。",
+    intro:"每一排的數量都一樣，數數看一排有幾個、有幾排。",
+    parent:"給家長：先讓孩子懂「3 × 4 是 3 個一數、數 4 次」，再背九九乘法表，背起來會更牢。",
+    gen(){
+      const r=R(2,9), c=R(2,9), list=Array(r).fill(c).join(" + ");
+      return { visual:arrayDots(r,c,false), after:arrayDots(r,c,true),
+        q:`每排 ${c} 個，有 ${r} 排，一共幾個？（${c} × ${r}）`, answer:c*r,
+        hint:`可以 ${c} 個 ${c} 個地數：${c}、${c*2}、${c*3}…一排一排往下數。`,
+        explain:`${c} 加了 ${r} 次：${list} = ${c*r}。<br>所以 ${c} × ${r} = <b>${c*r}</b>。` };
+    }
+  },
+  divide: {
+    icon:"🍪", title:"除法：平分餅乾", grade:"三年級",
+    desc:"除法就是「平均分」，一人一個輪流發就懂了。",
+    intro:"把餅乾平分，每個人都要一樣多。",
+    parent:"給家長：可以真的拿豆子、餅乾讓孩子一人一個發，發完再數。之後連結到乘法：「每人 4 個、3 個人，就是 4 × 3 = 12」。",
+    gen(){
+      const g=R(2,5), k=R(2,6), N=g*k;
+      return { visual:pile(N), after:groups(g,k),
+        q:`${N} 片餅乾平分給 ${g} 個人，每人分到幾片？`, answer:k,
+        hint:`一人一片輪流發，發一輪用掉 ${g} 片，看看可以發幾輪。`,
+        explain:`${N} 平分成 ${g} 份，每份 ${k} 片：${N} ÷ ${g} = <b>${k}</b>。<br>檢查：${k} × ${g} = ${N} ✔`,
+      };
+    }
+  },
+  bar: {
+    icon:"📏", title:"應用題：畫線段圖", grade:"二～三年級",
+    desc:"把文字題畫成長條，就知道要用加法還是減法。",
+    intro:"先看問號在哪裡：是要把兩段合起來，還是從長的裡面拿掉一段？",
+    parent:"給家長：線段圖是解應用題最好用的工具。孩子卡住時，先別給答案，請他「畫畫看」。",
+    gen(){
+      const kind = pickOne(["total","compare","remain"]);
+      if(kind==="total"){
+        const a=R(15,55), b=R(10,Math.min(39,99-a));
+        return { visual:barTotal("小明",a,"小美",b,"張",false), after:barTotal("小明",a,"小美",b,"張",true),
+          q:`小明有 ${a} 張貼紙，小美有 ${b} 張。兩人一共有幾張？`, answer:a+b,
+          hint:"問號在整條上面，代表要把兩段「合起來」。",
+          explain:`兩段合起來用加法：${a} + ${b} = <b>${a+b}</b>（張）。` };
+      }
+      if(kind==="compare"){
+        const a=R(30,90), b=R(10,a-6);
+        return { visual:barCompare("哥哥",a,"妹妹",b,"元",false), after:barCompare("哥哥",a,"妹妹",b,"元",true),
+          q:`哥哥有 ${a} 元，妹妹有 ${b} 元。哥哥比妹妹多幾元？`, answer:a-b,
+          hint:"問號是兩條長度「差多少」的那一段，要用長的減短的。",
+          explain:`比多少用減法：${a} − ${b} = <b>${a-b}</b>（元）。` };
+      }
+      const a=R(30,90), b=R(10,a-6);
+      return { visual:barRemain(a,b,"顆",false), after:barRemain(a,b,"顆",true),
+        q:`罐子裡原本有 ${a} 顆糖，吃掉 ${b} 顆，還剩幾顆？`, answer:a-b,
+        hint:"整條是原本的，畫斜線的是吃掉的，問號是剩下的部分。",
+        explain:`從全部拿掉一部分用減法：${a} − ${b} = <b>${a-b}</b>（顆）。` };
+    }
+  }
+};
+
+/* ---------- 讀懂題目：圖 ---------- */
+function barCapacity(T, H, u, reveal){
+  const x0=10, W=320, sc=W/T, wh=H*sc, wr=W-wh;
+  let s = brace(x0, x0+W, 30, `最多 ${T}`);
+  s+=`<rect x="${x0}" y="44" width="${wh}" height="36" fill="#78350f" stroke="#d97706" stroke-width="2"/>`;
+  s+=`<rect x="${x0+wh}" y="44" width="${wr}" height="36" fill="#0f172a" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s+=txt(x0+wh/2, 67, H, {bold:true});
+  s+=txt(x0+wh+wr/2, 67, reveal ? T-H : "？", {bold:true, size:17});
+  s+=txt(x0+wh/2, 100, "已經有", {size:13, fill:"#a3b1c6"});
+  s+=txt(x0+wh+wr/2, 100, "還差（空位）", {size:13, fill:"#a3b1c6"});
+  return svg(340, 108, s);
+}
+function barCmp(topN, topV, botN, botV, d, unk, reveal){
+  const x0=64, W=262, sc=W/topV, wb=botV*sc;
+  const tv = (unk==="top" && !reveal) ? "？" : topV;
+  const bv = (unk==="bot" && !reveal) ? "？" : botV;
+  let s = txt(4, 37, topN, {anchor:"start", size:14}) + txt(4, 87, botN, {anchor:"start", size:14});
+  s+=`<rect x="${x0}" y="14" width="${W}" height="34" fill="#7f1d1d" stroke="${RED}" stroke-width="2"/>` + txt(x0+W/2, 36, tv, {bold:true, size:16});
+  s+=`<rect x="${x0}" y="64" width="${wb}" height="34" fill="#1e3a8a" stroke="${BLUE}" stroke-width="2"/>` + txt(x0+wb/2, 86, bv, {bold:true, size:16});
+  s+=`<rect x="${x0+wb}" y="64" width="${W-wb}" height="34" fill="#0f172a" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s+=txt(x0+wb+(W-wb)/2, 86, `差 ${d}`, {size:14});
+  s+=`<line x1="${x0+wb}" y1="48" x2="${x0+wb}" y2="64" stroke="#94a3b8" stroke-dasharray="3 3"/>`;
+  return svg(340, 108, s);
+}
+
+/* ---------- 讀懂題目：題型 ---------- */
+const PLUS="加法 ＋", MINUS="減法 －";
+const READ_TPL = [
+  // 可容納、還差幾個會滿（陷阱：直接相加）
+  () => {
+    const [place,u] = pickOne([["攀爬架","人"],["電梯","人"],["停車場","輛車"],["書櫃","本書"],["遊覽車","人"]]);
+    const T = pickOne([20,30,40,50,60,80,100]);
+    const H = R(Math.ceil(T*0.25), Math.floor(T*0.75));
+    return {
+      story:`${place}最多可以容納 ${T} ${u}，裡面已經有 ${H} ${u}，還差幾${u}就會滿？`,
+      visual:barCapacity(T,H,u,false), after:barCapacity(T,H,u,true),
+      steps:[
+        { q:"題目在問什麼？", opts:[`還差幾${u}才會滿`,`全部一共有幾${u}`,`裡面已經有幾${u}`], answer:`還差幾${u}才會滿`,
+          hint:"用手指找到最後的問句「…？」，它在問什麼？",
+          explain:"題目最後問「還差幾個就會滿」，問的是還有幾個空位。" },
+        { q:`「${T}」是什麼意思？`, opts:[`最多能裝 ${T} ${u}（全部）`,`又來了 ${T} ${u}`], answer:`最多能裝 ${T} ${u}（全部）`, keep:true,
+          hint:"「可以容納」就是「最多能裝多少」。",
+          explain:`${T} 是全部最多能裝的數量，${H} 是已經用掉的位子。` },
+        { q:"要用什麼方法算？", opts:[PLUS,MINUS], answer:MINUS, keep:true,
+          hint:"看圖：問號是整條裡面「還空著」的那一段。",
+          explain:`從全部的 ${T} 拿掉已經有的 ${H}，剩下的就是空位，所以用減法。` },
+        { q:`還差幾${u}？`, answer:T-H, trap:T+H,
+          hint:"", explain:`${T} − ${H} = <b>${T-H}</b>。<br>如果算成 ${T} + ${H} = ${T+H}，比最多能裝的 ${T} 還多，不合理！` }
+      ]
+    };
+  },
+  // 「比…少」卻要用加法
+  () => {
+    const thing = pickOne(["顆彈珠","張貼紙","本書"]);
+    const a = R(15,50), d = R(Math.max(5,Math.round(a*0.4)), Math.max(8,Math.round(a*0.8)));
+    return {
+      story:`小華有 ${a} ${thing}，小華比小明少 ${d} ${thing.slice(0,1)}。小明有幾${thing.slice(0,1)}？`,
+      visual:barCmp("小明",a+d,"小華",a,d,"top",false), after:barCmp("小明",a+d,"小華",a,d,"top",true),
+      steps:[
+        { q:"誰的比較多？", opts:["小明比較多","小華比較多"], answer:"小明比較多", keep:true,
+          hint:"「小華比小明少」，倒過來說就是……？",
+          explain:"小華比小明少，就是小明比小華多。" },
+        { q:"要用什麼方法算？", opts:[PLUS,MINUS], answer:PLUS, keep:true,
+          hint:"要找的是比較多的那個人，比較多就要再加上去。",
+          explain:`小明比小華多 ${d}，所以用小華的 ${a} 再加 ${d}。<br>題目雖然寫「少」，但這題要用<b>加法</b>！` },
+        { q:"小明有幾個？", answer:a+d, trap:a-d,
+          hint:"", explain:`${a} + ${d} = <b>${a+d}</b>。` }
+      ]
+    };
+  },
+  // 「比…多」卻要用減法
+  () => {
+    const a = R(30,90), d = R(Math.round(a*0.25), Math.round(a*0.5));
+    return {
+      story:`姐姐有 ${a} 元，姐姐比妹妹多 ${d} 元。妹妹有幾元？`,
+      visual:barCmp("姐姐",a,"妹妹",a-d,d,"bot",false), after:barCmp("姐姐",a,"妹妹",a-d,d,"bot",true),
+      steps:[
+        { q:"誰的錢比較少？", opts:["妹妹比較少","姐姐比較少"], answer:"妹妹比較少", keep:true,
+          hint:"「姐姐比妹妹多」，那誰比較少？",
+          explain:"姐姐比妹妹多，就是妹妹比姐姐少。" },
+        { q:"要用什麼方法算？", opts:[PLUS,MINUS], answer:MINUS, keep:true,
+          hint:"妹妹比較少，所以要從姐姐的錢裡拿掉多出來的部分。",
+          explain:`從姐姐的 ${a} 元減掉多出來的 ${d} 元。<br>題目雖然寫「多」，但這題要用<b>減法</b>！` },
+        { q:"妹妹有幾元？", answer:a-d, trap:a+d,
+          hint:"", explain:`${a} − ${d} = <b>${a-d}</b>（元）。` }
+      ]
+    };
+  },
+  // 多餘的數字
+  () => {
+    const b = R(25,35); let a = R(20,35); if (a===b) a = b-3;
+    const c = R(10, b-3);
+    const trap = a-c >= 0 ? a-c : b+c;
+    return {
+      story:`教室裡有 ${a} 張桌子和 ${b} 張椅子，已經有 ${c} 位同學坐在椅子上。還有幾張空椅子？`,
+      steps:[
+        { q:"哪一個數字用不到？", opts:[`桌子 ${a} 張`,`椅子 ${b} 張`,`坐了 ${c} 位同學`], answer:`桌子 ${a} 張`,
+          hint:"題目問的是「空椅子」，跟桌子有關係嗎？",
+          explain:"題目只問椅子，桌子的數字用不到。有時候題目會故意放多餘的數字！" },
+        { q:"要用什麼方法算？", opts:[PLUS,MINUS], answer:MINUS, keep:true,
+          hint:"椅子被坐走了一些，要找剩下的。",
+          explain:`椅子有 ${b} 張，被坐了 ${c} 張，求剩下的，用減法。` },
+        { q:"還有幾張空椅子？", answer:b-c, trap,
+          hint:"", explain:`${b} − ${c} = <b>${b-c}</b>（張）。` }
+      ]
+    };
+  },
+  // 兩步驟：先減再加
+  () => {
+    const a = R(20,50), b = R(5,15), c = R(5,20);
+    return {
+      story:`罐子裡有 ${a} 顆糖，吃掉 ${b} 顆，媽媽又放進 ${c} 顆。現在罐子裡有幾顆？`,
+      steps:[
+        { q:"題目在問什麼？", opts:["現在罐子裡有幾顆","吃掉了幾顆","媽媽放進幾顆"], answer:"現在罐子裡有幾顆",
+          hint:"找到最後的問句「…？」。",
+          explain:"題目問的是「現在」有幾顆，所以要把變少、變多都算進去。" },
+        { q:"要怎麼算？", opts:["先減再加","先加再減","全部加起來"], answer:"先減再加", keep:true,
+          hint:"「吃掉」是變少，「放進」是變多，照發生的順序想。",
+          explain:`先吃掉 ${b} 顆（變少，用減），再放進 ${c} 顆（變多，用加）。` },
+        { q:"現在有幾顆？", answer:a-b+c, trap:a+b+c,
+          hint:"", explain:`${a} − ${b} = ${a-b}，${a-b} + ${c} = <b>${a-b+c}</b>（顆）。` }
+      ]
+    };
+  }
+];
+MODS.read = {
+  icon:"🔍", title:"讀懂題目：小心陷阱", grade:"二～三年級",
+  desc:"題目故意用文字騙人？先想清楚在問什麼，再算。",
+  intro:"不要急著算！先回答「題目在問什麼」，再決定用加法還是減法，最後才算答案。",
+  parent:"給家長：這類題目考的是閱讀和推理。孩子在第一步答錯時，請他把題目唸出來，用手指指出問句在哪裡。",
+  gen(){ return pickOne(READ_TPL)(); }
+};
+
+/* ---------- 進階陷阱：圖 ---------- */
+const HATCH = `<defs><pattern id="hatch2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#94a3b8" stroke-width="3"/></pattern></defs>`;
+const LBL = {size:13, fill:"#a3b1c6"};
+function twoSeg(total, w1, w2, s1, s2){
+  // s = {fill, stroke, dash, text, label}
+  const x0=10, W=320, a=W*w1/(w1+w2), b=W-a;
+  let s = HATCH + brace(x0, x0+W, 30, total);
+  const seg = (x,w,o) => `<rect x="${x}" y="44" width="${w}" height="36" fill="${o.fill}" stroke="${o.stroke}" stroke-width="2" ${o.dash?'stroke-dasharray="5 4"':''}/>` + txt(x+w/2, 67, o.text, {bold:true, size:16}) + txt(x+w/2, 100, o.label, LBL);
+  return svg(340, 108, s + seg(x0,a,s1) + seg(x0+a,b,s2));
+}
+const SEG_GONE = t => ({fill:"url(#hatch2)", stroke:"#64748b", text:t});
+const SEG_GREEN = t => ({fill:"#14532d", stroke:GREEN, text:t});
+const SEG_BLUE = t => ({fill:"#1e3a8a", stroke:BLUE, text:t});
+const SEG_Q = t => ({fill:"#0f172a", stroke:INK, dash:true, text:t});
+
+function queueDots(total, f){
+  const sp=Math.min(26, 300/total), r=Math.max(5, sp*0.38), x0=20;
+  let s="";
+  for(let i=0;i<total;i++){
+    const cx=x0+sp/2+i*sp;
+    s+=`<circle cx="${cx}" cy="48" r="${r}" fill="${i===f-1?RED:BLUE}"/>`;
+  }
+  const mx=x0+sp/2+(f-1)*sp;
+  s+=txt(mx, 26, "小明", {bold:true, size:14});
+  s+=txt(x0, 84, "← 前面", {anchor:"start", ...LBL}) + txt(x0+total*sp, 84, "後面 →", {anchor:"end", ...LBL});
+  s+=txt(170, 104, `一共 ${total} 人`, {bold:true, size:15});
+  return svg(340, 112, s);
+}
+function treesSvg(n, gap){
+  const x0=24, W=292, step=W/(n-1);
+  let s=`<line x1="${x0}" y1="66" x2="${x0+W}" y2="66" stroke="#a3b1c6" stroke-width="2"/>`;
+  for(let i=0;i<n;i++){
+    const x=x0+i*step;
+    s+=`<polygon points="${x},22 ${x-11},54 ${x+11},54" fill="${GREEN}"/><rect x="${x-3}" y="54" width="6" height="12" fill="#92400e"/>`;
+    if(i<n-1) s+=txt(x+step/2, 84, `${gap}`, {size:13, fill:"#fde68a"});
+  }
+  s+=txt(170, 106, `${n-1} 個間隔 × ${gap} 公尺 = ${(n-1)*gap} 公尺`, {bold:true, size:14});
+  return svg(340, 114, s);
+}
+
+/* ---------- 進階陷阱：題型 ---------- */
+const READ_TPL2 = [
+  // 月考題：原有 → 還剩下 / 離開了（以前 vs 現在）
+  () => {
+    const cap=Math.random()<0.5 ? pickOne([30,40,50]) : R(31,49), orig=R(cap-15, cap-5);
+    let left=R(6, orig-8); if (orig-left===left) left--;
+    const gone=orig-left;
+    const [place,act,play,cl] = pickOne([["攀爬架","上","玩","座"],["攀爬架","上","玩","座"],["溜滑梯","上","玩","座"],["小船","坐","","艘"],["電梯","進","","部"],["公車","上","","輛"],["公車","上","","輛"]]);
+    const mode = pickOne(["remain","remain","leave","leave","leave"]);
+    const vis = reveal => twoSeg(`最多 ${cap}`, left, cap-left, {...SEG_GREEN(left), label:"現在在上面"}, {...SEG_Q(reveal?cap-left:"？"), label:"還能再" + act});
+    if (mode==="leave"){
+      return {
+        story:`有一${cl}${place}最多可以${act} ${cap} 個人${play}，原有 ${orig} 人，離開 ${gone} 個人。請問還可以再${act}幾個人？`,
+        after: vis(true),
+        steps:[
+          { q:`「現在」${place}上有幾個人？`, opts:[`${left} 人`,`${gone} 人`,`${orig} 人`], answer:`${left} 人`,
+            hint:"「離開」的人已經走了。原有的人，減掉離開的人，才是現在的人。",
+            explain:`${orig} − ${gone} = ${left}，現在上面有 ${left} 人。<br>${gone} 是「走掉的」人數，不是現在的人數。` },
+          { q:`要怎麼算還可以再${act}幾個人？`, opts:[`${cap} − ${left}`,`${cap} − ${gone}`,`${cap} − ${orig}`], answer:`${cap} − ${left}`,
+            hint:"先圈出「最多」能裝幾人，那是整條。空位 = 最多的 − 現在的。",
+            explain:`最多 ${cap} 人，現在有 ${left} 人，空出來的位子就是還能再${act}的人數。<br>⚠️ ${cap} − ${gone} 是把「離開的人」當成「現在的人」了！` },
+          { q:`還可以再${act}幾個人？`, answer:cap-left, trap:[cap-gone, cap-orig, left],
+            explain:`${cap} − ${left} = <b>${cap-left}</b>（人）。<br>這題要算兩步：先算現在有幾人，再算空位。` }
+        ]
+      };
+    }
+    return {
+      distractor:{ use:[`最多 ${cap} 人`,`還剩下 ${left} 人`], not:`原有 ${orig} 人`, noAsk:true },
+      story: Math.random()<0.6
+        ? `有一${cl}${place}最多可以${act} ${cap} 個人${play}，原有 ${orig} 人，還剩下 ${left} 個人。請問還可以再${act}幾個人？`
+        : `有一${cl}${place}最多可以${act} ${cap} 個人，原本上面有 ${orig} 人，後來有些人離開，現在還剩下 ${left} 個人。請問還可以再${act}幾個人？`,
+      visual: vis(false), after: vis(true),
+      steps:[
+        { q:`「現在」${place}上有幾個人？`, opts:[`${left} 人`,`${orig} 人`,`${orig+left} 人`], answer:`${left} 人`,
+          hint:"「原有」是以前的人數，「還剩下」是現在的人數。",
+          explain:`原本有 ${orig} 人，後來有人離開，現在只剩 ${left} 人。<br>${orig} 是「以前」的人數，已經過去了。` },
+        { q:`要怎麼算還可以再${act}幾個人？`, opts:[`${cap} − ${left}`,`${orig} − ${left}`,`${cap} − ${orig}`], answer:`${cap} − ${left}`,
+          hint:"先圈出「最多」能裝幾人，那是整條。空位 = 最多的 − 現在的。",
+          explain:`最多 ${cap} 人，現在有 ${left} 人，空出來的位子就是還能再${act}的人數。<br>⚠️ ${orig} − ${left} = ${orig-left} 算出來的是「離開了幾人」，不是空位！` },
+        { q:`還可以再${act}幾個人？`, answer:cap-left, trap:[orig-left, cap-orig],
+          explain:`${cap} − ${left} = <b>${cap-left}</b>（人）。<br>算成 ${cap} − ${orig} = ${cap-orig} 的話，就是用了「以前」的人數！` }
+      ]
+    };
+  },
+  // 倒過來想：送出去以後剩下，問原本
+  () => {
+    const g=R(10,20), l=R(12,35), z=R(8,30);
+    return {
+      distractor:{ use:[`送給弟弟 ${g} 張`,`還剩下 ${l} 張`], not:`弟弟本來有 ${z} 張` },
+      story:`弟弟本來就有 ${z} 張貼紙。小明把一些貼紙送給弟弟 ${g} 張以後，自己還剩下 ${l} 張。小明原本有幾張貼紙？`,
+      visual: twoSeg("原本 ？", g, l, {...SEG_GONE(g), label:"送給弟弟"}, {...SEG_GREEN(l), label:"還剩"}),
+      after:  twoSeg(`原本 ${g+l}`, g, l, {...SEG_GONE(g), label:"送給弟弟"}, {...SEG_GREEN(l), label:"還剩"}),
+      steps:[
+        { q:"題目在問什麼？", opts:["小明原本有幾張","送給弟弟幾張","現在還剩幾張"], answer:"小明原本有幾張",
+          hint:"注意問句裡的「原本」：是送之前，還是送之後？",
+          explain:"問的是「原本」，也就是還沒送給弟弟之前有幾張。" },
+        { q:"送出去以後，貼紙變多還是變少？", opts:["變少","變多"], answer:"變少", keep:true,
+          hint:"東西送給別人，自己的會……？",
+          explain:`送出去變少了，剩下 ${l} 張。所以原本一定比 ${l} 張多。` },
+        { q:"要用什麼方法算？", opts:[PLUS,MINUS], answer:PLUS, keep:true,
+          hint:"原本比現在多，要把送出去的「加回來」。",
+          explain:`把送出去的 ${g} 張加回來，就是原本的張數。<br>題目寫「送給」「剩下」，但這題要用<b>加法</b>！` },
+        { q:"小明原本有幾張？", answer:g+l, trap:[l-g, l+z, g+z],
+          explain:`${l} + ${g} = <b>${g+l}</b>（張）。<br>檢查：${g+l} − ${g} = ${l} ✔` }
+      ]
+    };
+  },
+  // 不知道變化量：下車
+  () => {
+    const a=R(18,40), b=R(Math.ceil(a*0.3), Math.floor(a*0.7)), d=a-b, seats=R(a+5,a+15);
+    return {
+      distractor:{ use:[`原本 ${a} 位乘客`,`變成 ${b} 位`], not:`${seats} 個座位` },
+      story:`一輛有 ${seats} 個座位的公車，原本載了 ${a} 位乘客。到站後有一些人下了車，沒有人上車，車上的乘客變成 ${b} 位。下車的有幾位？`,
+      visual: twoSeg(`原本 ${a}`, b, d, {...SEG_GREEN(b), label:"還在車上"}, {...SEG_GONE("？"), label:"下車"}),
+      after:  twoSeg(`原本 ${a}`, b, d, {...SEG_GREEN(b), label:"還在車上"}, {...SEG_GONE(d), label:"下車"}),
+      steps:[
+        { q:"題目在問什麼？", opts:["下車的有幾位","車上現在有幾位","原本有幾位"], answer:"下車的有幾位",
+          hint:"題目已經告訴你「原本」和「變成」了，哪一個還不知道？",
+          explain:"原本和現在都知道了，不知道的是「下車的人數」。" },
+        { q:"要用什麼方法算？", opts:[PLUS,MINUS], answer:MINUS, keep:true,
+          hint:"看圖：整條是原本的，要找斜線那一段。",
+          explain:`原本 ${a} 位，現在 ${b} 位，少掉的就是下車的，用減法。` },
+        { q:"下車的有幾位？", answer:d, trap:[a+b, seats-b, seats-a],
+          explain:`${a} − ${b} = <b>${d}</b>（位）。<br>檢查：${b} + ${d} = ${a} ✔` }
+      ]
+    };
+  },
+  // 寫「又跑進來」卻要用減法
+  () => {
+    const a=R(10,30), c=R(Math.max(5,Math.ceil(a*0.4)), Math.max(8,a)), b=a+c, out=R(3,9);
+    return {
+      distractor:{ use:[`本來 ${a} 位`,`現在一共 ${b} 位`], not:`走廊上 ${out} 位` },
+      story:`教室裡本來有 ${a} 位同學，走廊上還有 ${out} 位同學在聊天。下課時又跑進來一些同學，現在教室裡一共有 ${b} 位。跑進來的有幾位？`,
+      visual: twoSeg(`現在 ${b}`, a, c, {...SEG_BLUE(a), label:"本來"}, {...SEG_Q("？"), label:"跑進來"}),
+      after:  twoSeg(`現在 ${b}`, a, c, {...SEG_BLUE(a), label:"本來"}, {...SEG_Q(c), label:"跑進來"}),
+      steps:[
+        { q:"題目在問什麼？", opts:["跑進來幾位","現在一共幾位","本來有幾位"], answer:"跑進來幾位",
+          hint:"「一共有」的數字題目已經給了，問句要的是哪一個？",
+          explain:"題目問的是「跑進來的」有幾位。" },
+        { q:"要用什麼方法算？", opts:[PLUS,MINUS], answer:MINUS, keep:true,
+          hint:"全部已經知道了，要從全部裡面拿掉「本來的」。",
+          explain:`現在一共 ${b} 位，減掉本來的 ${a} 位，就是跑進來的。<br>題目寫「又跑進來」，但這題要用<b>減法</b>！` },
+        { q:"跑進來的有幾位？", answer:c, trap:[a+b, c+out, b-out],
+          explain:`${b} − ${a} = <b>${c}</b>（位）。` }
+      ]
+    };
+  },
+  // 三個人連環比較
+  () => {
+    const L=R(15,40), x=R(2,8), y=R(3,9), F=L-x, M=F+y, gv=R(2,6);
+    return {
+      distractor:{ use:[`小玲有 ${L} 張`,`小芳比小玲少 ${x} 張`,`小美比小芳多 ${y} 張`], not:`小玲的妹妹有 ${gv} 張` },
+      story:`小美的卡片比小芳多 ${y} 張，小芳的卡片比小玲少 ${x} 張，小玲有 ${L} 張，小玲的妹妹有 ${gv} 張。小美有幾張卡片？`,
+      steps:[
+        { q:"要先算出誰的卡片？", opts:["小芳","小美","小玲"], answer:"小芳", keep:true,
+          hint:"小美是跟「誰」比的？那個人有幾張，題目有直接說嗎？",
+          explain:"小美是跟小芳比，但小芳的張數題目沒有直接說，要先從小玲算出小芳。" },
+        { q:"小芳有幾張？", answer:F, trap:L+x,
+          hint:"小芳比小玲「少」，所以小芳比較少。",
+          explain:`小芳比小玲少 ${x} 張：${L} − ${x} = ${F}（張）。` },
+        { q:"小美有幾張？", answer:M, trap:[L+y, M+gv],
+          hint:"小美比小芳「多」，要用小芳的張數來算，不是小玲的喔。",
+          explain:`小美比小芳多 ${y} 張：${F} + ${y} = <b>${M}</b>（張）。` }
+      ]
+    };
+  },
+  // 有餘數：至少要幾輛車
+  () => {
+    const [car,per] = pickOne([["計程車",4],["計程車",4],["休旅車",6],["小巴士",8]]), k=R(2,5), r=R(1,per-1), n=per*k+r, t=pickOne([2,3]);
+    return {
+      distractor:{ use:[`每輛坐 ${per} 位`,`${n} 位同學`], not:`${t} 位老師開自己的車` },
+      story:`一輛${car}除了司機以外，最多可以坐 ${per} 位乘客。${t} 位老師開自己的車去，另外有 ${n} 位同學要一起去動物園，至少要叫幾輛${car}？`,
+      steps:[
+        { q:`${n} 位同學，每 ${per} 位坐一輛，可以坐滿幾輛？還剩幾位？`, opts:[`坐滿 ${k} 輛，剩 ${r} 位`,`坐滿 ${k+1} 輛，剩 0 位`,`坐滿 ${k-1} 輛，剩 ${r+per} 位`], answer:`坐滿 ${k} 輛，剩 ${r} 位`,
+          hint:`${per} 個 ${per} 個數：${per}、${per*2}、${per*3}……數到不能再多為止。`,
+          explain:`${per} × ${k} = ${per*k}，${n} − ${per*k} = ${r}。所以坐滿 ${k} 輛，還剩 ${r} 位。` },
+        { q:`剩下的 ${r} 位同學怎麼辦？`, opts:["再叫一輛車","不用管他們","擠進坐滿的車"], answer:"再叫一輛車", keep:true,
+          hint:"每一位同學都要去動物園，而且一輛最多只能坐 " + per + " 位。",
+          explain:"每位同學都要去，剩下的人也要再叫一輛車，就算那輛沒坐滿也要叫。" },
+        { q:`至少要叫幾輛${car}？`, answer:k+1, trap:[k, k+2],
+          explain:`${k} 輛坐滿，再加 1 輛載剩下的 ${r} 位：<b>${k+1}</b> 輛。<br>答 ${k} 輛的話，會有 ${r} 位同學去不了！` }
+      ]
+    };
+  },
+  // 隱藏的第一步：先算一共有多少
+  () => {
+    const per=pickOne([6,8,10]), boxes=R(3,5), all=per*boxes, used=R(5, all-6), apples=R(4,12);
+    return {
+      distractor:{ use:[`一盒 ${per} 顆`,`買了 ${boxes} 盒`,`用掉 ${used} 顆`], not:`${apples} 顆蘋果` },
+      story:`一盒雞蛋有 ${per} 顆。媽媽買了 ${boxes} 盒雞蛋和 ${apples} 顆蘋果，做蛋糕用掉 ${used} 顆。還剩幾顆雞蛋？`,
+      steps:[
+        { q:"要先算什麼？", opts:["先算一共買了幾顆","先算用掉幾顆","先算還剩幾顆"], answer:"先算一共買了幾顆",
+          hint:"題目只說買了幾「盒」，有說一共幾「顆」嗎？",
+          explain:"題目只說幾盒，要先算出一共有幾顆，才能減掉用掉的。" },
+        { q:"一共買了幾顆？", answer:all, trap:per+boxes,
+          hint:`每盒 ${per} 顆，有 ${boxes} 盒，是「好幾個一樣多」。`,
+          explain:`${per} × ${boxes} = ${all}（顆）。` },
+        { q:"還剩幾顆？", answer:all-used, trap:[all+used, all-used+apples, all-used-apples],
+          explain:`${all} − ${used} = <b>${all-used}</b>（顆）。` }
+      ]
+    };
+  },
+  // 排隊：被數了兩次
+  () => {
+    const f=R(3,12), bk=R(3,12), total=f+bk-1, kids=R(2,5);
+    return {
+      distractor:{ use:[`從前面數第 ${f} 個`,`從後面數第 ${bk} 個`], not:`隔壁排有 ${kids} 位老師` },
+      story:`隔壁排站著 ${kids} 位老師。小明在排隊，從前面數過來，他是第 ${f} 個；從後面數過來，他是第 ${bk} 個。小明這一排一共有幾個人？`,
+      after: queueDots(total, f),
+      steps:[
+        { q:"小明被數了幾次？", opts:["1 次","2 次"], answer:"2 次", keep:true,
+          hint:"從前面數有數到小明，從後面數也有數到小明。",
+          explain:"前面數一次、後面數一次，小明被算了 2 次。" },
+        { q:"要怎麼算？", opts:[`${f} + ${bk} − 1`,`${f} + ${bk}`,`${f} − ${bk}`], answer:`${f} + ${bk} − 1`,
+          hint:"小明多算了一次，要把多算的扣掉。",
+          explain:`把兩邊加起來，再扣掉多算的小明 1 次。` },
+        { q:"這一排一共有幾個人？", answer:total, trap:[f+bk, total+kids],
+          explain:`${f} + ${bk} − 1 = <b>${total}</b>（人）。<br>答 ${f+bk} 的話，小明就被算了兩次！` }
+      ]
+    };
+  },
+  // 種樹：間隔比樹少一個
+  () => {
+    const n=R(4,9), gap=pickOne([2,3,4,5]), h=pickOne([2,3,4,6]);
+    return {
+      distractor:{ use:[`${n} 棵樹`,`中間隔 ${gap} 公尺`], not:`每棵樹高 ${h} 公尺` },
+      story:`一條小路的一邊，從頭到尾種了 ${n} 棵樹，每棵樹高 ${h} 公尺，每兩棵樹中間都隔 ${gap} 公尺。這條小路長幾公尺？`,
+      after: treesSvg(n, gap),
+      steps:[
+        { q:`${n} 棵樹中間，有幾個間隔？`, answer:n-1, trap:n,
+          hint:"畫畫看：3 棵樹排成一排，中間只有 2 個空隙。",
+          explain:`頭尾都有樹，所以間隔比樹少 1 個：${n} − 1 = ${n-1}（個）。` },
+        { q:"這條小路長幾公尺？", answer:(n-1)*gap, trap:[n*gap, (n-1)*h],
+          hint:`每個間隔 ${gap} 公尺，有 ${n-1} 個間隔。`,
+          explain:`${gap} × ${n-1} = <b>${(n-1)*gap}</b>（公尺）。<br>算成 ${gap} × ${n} 的話，就多算了一段！` }
+      ]
+    };
+  }
+];
+MODS.read2 = {
+  icon:"🧩", title:"讀懂題目：進階陷阱", grade:"三年級",
+  desc:"題目繞來繞去：倒過來想、藏起來的步驟、被數兩次……",
+  intro:"題目越繞，越要慢慢來：先找問句，再把題目拆成一小步一小步。",
+  parent:"給家長：這些題型比課本稍難，答錯很正常。重點是讓孩子說出每一步的理由，卡住時拿紙畫圖，或用積木、銅板排排看。",
+  gen(){
+    const p = pickOne(READ_TPL2)();
+    const d = p.distractor;
+    if(d){
+      if(!d.noAsk && Math.random()<0.5){
+        p.steps.unshift({ q:"題目裡哪一個數字用不到？", opts:shuffle([...d.use, d.not]), answer:d.not,
+          hint:"先看問句在問什麼，再一個一個想：這個數字跟問題有關係嗎？",
+          explain:`「${d.not}」跟問題沒有關係，是故意放進來混淆你的！` });
+      }
+      const last = p.steps[p.steps.length-1];
+      last.explain += `<br>🙈 題目裡的「${d.not}」是用不到的數字。`;
+    }
+    return p;
+  }
+};
+
+/* ---------- 音效（網頁內建合成，不需音檔） ---------- */
+let audioCtx=null, soundOn=true;
+try { soundOn = localStorage.getItem("math-sound") !== "off"; } catch(e) {}
+function getAC(){
+  const C = window.AudioContext || window.webkitAudioContext;
+  if(!C) return null;
+  if(!audioCtx) audioCtx = new C();
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, start, dur, type, vol){
+  const c=getAC(); if(!c) return;
+  const t0=c.currentTime+start, o=c.createOscillator(), g=c.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.22,t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+function sfx(kind){
+  if(!soundOn) return;
+  try{
+    if(kind==="right"){ tone(784,0,.16); tone(1047,.13,.3); }
+    else if(kind==="great"){ [523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.24,"sine",.2)); tone(1319,.46,.45,"sine",.16); }
+    else if(kind==="wrong"){ tone(330,0,.2,"triangle",.2); tone(247,.17,.32,"triangle",.2); }
+  }catch(e){}
+}
+function renderSound(){ $("soundBtn").textContent = soundOn ? "🔊 音效開" : "🔇 音效關"; }
+$("soundBtn").onclick=()=>{
+  soundOn=!soundOn; renderSound();
+  try { localStorage.setItem("math-sound", soundOn ? "on" : "off"); } catch(e) {}
+  if(soundOn) sfx("right");
+};
+renderSound();
+
+/* ---------- 流程 ---------- */
+let cur=null, prob=null, si=0, tries=0, stepDone=false, allFirst=true, stat={first:0,total:0};
+let log=[], viewIdx=null, pnum=0;
+
+/* 回看上一步 */
+function snapshot(){
+  const multi = prob.steps.length>1;
+  log.push({
+    label: multi ? `第 ${pnum} 題・第 ${si+1} 步` : `第 ${pnum} 題`,
+    story: prob.story||"", visual: $("visual").innerHTML,
+    q: $("question").textContent, opts: $("options").innerHTML,
+    words: $("options").classList.contains("words"),
+    fb: $("fbBox").innerHTML, fbClass: $("fbBox").className
+  });
+  if(log.length>40) log.shift();
+}
+function newestReviewable(){ return stepDone ? log.length-2 : log.length-1; }
+function updatePrev(){ $("prevBtn").disabled = newestReviewable() < 0; }
+function showReview(){
+  const s=log[viewIdx];
+  $("rvBanner").textContent=`👀 正在看${s.label}（只能看，不能改）`;
+  $("rvStory").textContent=s.story; $("rvStory").classList.toggle("hidden", !s.story);
+  $("rvVisual").innerHTML=s.visual; $("rvVisual").classList.toggle("hidden", !s.visual);
+  $("rvQ").textContent=s.q;
+  $("rvOpts").innerHTML=s.opts; $("rvOpts").classList.toggle("words", s.words);
+  $("rvOpts").querySelectorAll("button").forEach(b=>b.disabled=true);
+  $("rvFb").innerHTML=s.fb; $("rvFb").className=s.fbClass;
+  $("rvPrev").disabled = viewIdx<=0;
+  $("rvNext").disabled = viewIdx>=newestReviewable();
+  $("liveCard").classList.add("hidden"); $("reviewCard").classList.remove("hidden");
+  $("prevBtn").disabled=true;
+  window.scrollTo(0,0);
+}
+function exitReview(){
+  viewIdx=null;
+  $("reviewCard").classList.add("hidden"); $("liveCard").classList.remove("hidden");
+  updatePrev();
+}
+$("prevBtn").onclick=()=>{ const n=newestReviewable(); if(n<0) return; viewIdx=n; showReview(); };
+$("rvPrev").onclick=()=>{ if(viewIdx>0){ viewIdx--; showReview(); } };
+$("rvNext").onclick=()=>{ if(viewIdx<newestReviewable()){ viewIdx++; showReview(); } };
+$("rvBack").onclick=exitReview;
+
+function renderHome(){
+  const list=$("modList"); list.innerHTML="";
+  Object.entries(MODS).forEach(([key,m])=>{
+    const b=document.createElement("button"); b.className="mod";
+    b.innerHTML=`<div class="ic">${m.icon}</div><div><div class="t">${m.title}<span class="tag">${m.grade}</span></div><div class="d">${m.desc}</div></div>`;
+    b.onclick=()=>openModule(key);
+    list.appendChild(b);
+  });
+}
+function openModule(key){
+  cur=key; stat={first:0,total:0}; log=[]; pnum=0; stepDone=false; exitReview();
+  const m=MODS[key];
+  $("mTitle").textContent=`${m.icon} ${m.title}`;
+  $("mIntro").textContent=m.intro;
+  $("parentTip").textContent=m.parent;
+  $("home").classList.add("hidden"); $("play").classList.remove("hidden");
+  window.scrollTo(0,0);
+  newProblem();
+}
+function updateStars(){
+  $("stars").textContent = stat.total ? `⭐ 一次答對 ${stat.first} / ${stat.total} 題` : "⭐ 加油！";
+}
+function newProblem(){
+  prob=MODS[cur].gen();
+  if(!prob.steps) prob.steps=[{ q:prob.q, answer:prob.answer, hint:prob.hint, explain:prob.explain }];
+  si=0; allFirst=true; pnum++;
+  $("visual").innerHTML=prob.visual||"";
+  $("visual").classList.toggle("hidden", !prob.visual);
+  $("story").textContent=prob.story||"";
+  $("story").classList.toggle("hidden", !prob.story);
+  renderStep();
+  updateStars();
+}
+function renderStep(){
+  const st=prob.steps[si]; tries=0; stepDone=false; updatePrev();
+  const multi=prob.steps.length>1;
+  $("stepLabel").textContent = multi ? `第 ${si+1} 步／共 ${prob.steps.length} 步` : "";
+  $("stepLabel").classList.toggle("hidden", !multi);
+  $("question").textContent=st.q;
+  $("hintBox").classList.add("hidden");
+  $("fbBox").classList.add("hidden");
+  $("nextBtn").classList.add("hidden");
+  $("hintBtn").classList.toggle("hidden", !st.hint);
+  const words = !!st.opts;
+  const opts = words ? (st.keep ? st.opts : shuffle(st.opts)) : makeOptions(st.answer, st.trap);
+  const wrap=$("options"); wrap.innerHTML="";
+  wrap.classList.toggle("words", words);
+  opts.forEach(v=>{
+    const b=document.createElement("button"); b.className="opt"; b.textContent=v; b.dataset.v=String(v);
+    b.onclick=()=>choose(v,b); wrap.appendChild(b);
+  });
+}
+function showHint(prefix){
+  const st=prob.steps[si];
+  $("hintBox").innerHTML=(prefix||"💡 ")+st.hint;
+  $("hintBox").classList.remove("hidden");
+  $("hintBtn").classList.add("hidden");
+}
+function choose(v,btn){
+  if(stepDone) return;
+  const st=prob.steps[si];
+  if(String(v)===String(st.answer)){ btn.classList.add("right"); sfx(si===prob.steps.length-1 && allFirst ? "great" : "right"); finishStep(true); return; }
+  btn.classList.add("wrong"); btn.disabled=true; tries++; allFirst=false; sfx("wrong");
+  if(tries===1 && st.hint) showHint("🤔 再想想看：");
+  else finishStep(false);
+}
+function finishStep(ok){
+  stepDone=true;
+  const st=prob.steps[si], last = si===prob.steps.length-1;
+  $("options").querySelectorAll(".opt").forEach(b=>{ b.disabled=true; if(b.dataset.v===String(st.answer)) b.classList.add("right"); });
+  let praise;
+  if(last){
+    stat.total++; if(allFirst) stat.first++;
+    if(prob.after){ $("visual").innerHTML=prob.after; $("visual").classList.remove("hidden"); }
+    praise = allFirst ? pickOne(["全部答對！你好棒 🎉","完全正確！👏","太厲害了！🌟"]) : ok ? "想通了，答對了！👍" : `答案是 ${st.answer}，一起看看為什麼：`;
+  } else {
+    praise = tries===0 ? "對！👍" : ok ? "想通了！" : `應該是「${st.answer}」：`;
+  }
+  const fb=$("fbBox");
+  fb.className="box "+(ok?"ok":"bad");
+  fb.innerHTML=`<b>${praise}</b><br>${st.explain}`;
+  $("hintBtn").classList.add("hidden");
+  $("nextBtn").textContent = last ? "下一題 →" : "下一步 →";
+  $("nextBtn").classList.remove("hidden");
+  updateStars();
+  snapshot(); updatePrev();
+}
+
+$("hintBtn").onclick=()=>showHint();
+$("nextBtn").onclick=()=>{ if(si < prob.steps.length-1){ si++; renderStep(); } else newProblem(); };
+$("backBtn").onclick=()=>{ exitReview(); $("play").classList.add("hidden"); $("home").classList.remove("hidden"); window.scrollTo(0,0); };
+renderHome();
+
+</script>
+<a href="../" id="homeLink" style="position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:9999;background:#4c3fb8;color:#fff;border-radius:999px;padding:8px 14px;font:700 14px system-ui;text-decoration:none;opacity:.85;box-shadow:0 2px 8px #0005">🏠 回首頁</a></body>
+</html>
