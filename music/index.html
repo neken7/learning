@@ -1267,21 +1267,22 @@ function drawStaff(now, top) {
     for (const n of s.notes) {
       if (n.m !== m.n) continue;
       const x = mx0 + 12 + (n.b - m.start) / Math.max(m.len, 1) * (mw - 24);
+      const spn = sp * 0.5; // 音符本體再縮小一半(譜線間距不變)
       const pos = n.dia - refOf(clefAt(s, n.m)), y = midY - pos * sp / 2;
       if (Math.abs(pos) > 9) continue;
       g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2;
-      for (let p = 6; p <= Math.abs(pos); p += 2) { const ly = midY - Math.sign(pos) * p * sp / 2; g2.beginPath(); g2.moveTo(x - 9, ly); g2.lineTo(x + 9, ly); g2.stroke(); }
+      for (let p = 6; p <= Math.abs(pos); p += 2) { const ly = midY - Math.sign(pos) * p * sp / 2; g2.beginPath(); g2.moveTo(x - 6, ly); g2.lineTo(x + 6, ly); g2.stroke(); }
       const gt = G.notes.find(q => q.m === n.m && Math.abs(q.b - n.b) < 1e-6);
       const isCur = gt && gt === nx, done = gt && gt.done;
       g2.fillStyle = isCur ? '#ffd166' : done ? (gt.res === 'miss' ? '#ef476f' : '#06d6a0') : '#fff'; g2.strokeStyle = g2.fillStyle; g2.lineWidth = 1.5;
-      g2.beginPath(); g2.ellipse(x, y, sp * 0.68, sp * 0.5, -0.3, 0, 6.283);
+      g2.beginPath(); g2.ellipse(x, y, spn * 0.68, spn * 0.5, -0.3, 0, 6.283);
       if (n.d >= 2) g2.stroke(); else g2.fill();
       if (n.d < 4) {
-        const up = pos < 0, sx = up ? x + sp * 0.62 : x - sp * 0.62, ey = up ? y - sp * 3 : y + sp * 3;
+        const up = pos < 0, sx = up ? x + spn * 0.62 : x - spn * 0.62, ey = up ? y - spn * 3 : y + spn * 3;
         g2.beginPath(); g2.moveTo(sx, y); g2.lineTo(sx, ey); g2.stroke();
-        if (n.d < 1) { g2.beginPath(); g2.moveTo(sx, ey); g2.quadraticCurveTo(sx + sp * 0.9, ey + (up ? sp : -sp), sx + sp * 0.5, ey + (up ? sp * 1.8 : -sp * 1.8)); g2.stroke(); }
+        if (n.d < 1) { g2.beginPath(); g2.moveTo(sx, ey); g2.quadraticCurveTo(sx + spn * 0.9, ey + (up ? spn : -spn), sx + spn * 0.5, ey + (up ? spn * 1.8 : -spn * 1.8)); g2.stroke(); }
       }
-      if ((n.alter || 0) !== (keyAltOf(keyAt(s, n.m))[n.step] || 0)) { g2.font = `${Math.round(sp * 1.5)}px system-ui`; g2.textAlign = 'right'; g2.fillText(n.alter > 0 ? '♯' : n.alter < 0 ? '♭' : '♮', x - sp, y + sp * 0.5); }
+      if ((n.alter || 0) !== (keyAltOf(keyAt(s, n.m))[n.step] || 0)) { g2.font = `${Math.round(sp * 1.1)}px system-ui`; g2.textAlign = 'right'; g2.fillText(n.alter > 0 ? '♯' : n.alter < 0 ? '♭' : '♮', x - spn * 1.1, y + sp * 0.35); }
     }
   }
   g2.restore();
