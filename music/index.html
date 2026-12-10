@@ -541,7 +541,7 @@ function parseScore(xmlText) {
     ms.children.forEach(ch => {
       if (ch.name === 'attributes') {
         const d = txt(ch, 'divisions'); if (d) divisions = +d;
-        const key = kid(ch, 'key'); if (key && txt(key, 'fifths') !== undefined) { fifths = +txt(key, 'fifths'); keys.push({ m: mi + 1, fifths }); }
+        const key = kid(ch, 'key'); if (key && txt(key, 'fifths') !== undefined) { fifths = +txt(key, 'fifths'); keys.push({ m: mi + 1, fifths, mode: txt(key, 'mode') || 'major' }); }
         const msy = kid(ch, 'measure-style'), mrep = msy && kid(msy, 'measure-repeat');
         if (mrep) repeating = mrep.attrs.type === 'start';
         const tm = kid(ch, 'time'); if (tm) { beats = +txt(tm, 'beats') || beats; beatType = +txt(tm, 'beat-type') || beatType; }
@@ -603,6 +603,9 @@ function parseScore(xmlText) {
 function keyAltOf(fifths) {
   const m = {}; (fifths > 0 ? SHARP_ORDER.slice(0, fifths) : FLAT_ORDER.slice(0, -fifths)).forEach(k => m[k] = fifths > 0 ? 1 : -1); return m;
 }
+const MAJ = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯'].map(s => s.replace('b', '♭'));
+const MIN = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯', 'G♯', 'D♯', 'A♯'].map(s => s.replace('b', '♭'));
+function keyName(f) { const i = Math.max(-7, Math.min(7, f)) + 7; return MAJ[i] + ' 大調 / ' + MIN[i] + ' 小調'; } // 調號本身分不出大調或其關係小調,所以兩個都列出
 function keyAt(song, m) { let f = song.keys && song.keys.length ? song.keys[0].fifths : song.fifths; for (const k of song.keys || []) if (k.m <= m) f = k.fifths; return f; }
 function spellPitch(p, fifths) {
   const pc = ((p % 12) + 12) % 12, ka = keyAltOf(fifths), L = Object.keys(STEP_SEMI);
@@ -617,7 +620,7 @@ function transposeSong(song, semis) {
   semis = Math.round(semis) || 0;
   if (!semis) return song;
   const nf = f0 => { let f = (((f0 + 7 * semis) % 12) + 12) % 12; if (f > 6) f -= 12; if (f === 6) f = -6; return f; };
-  const keys = (song.keys || [{ m: 1, fifths: song.fifths }]).map(k => ({ m: k.m, fifths: nf(k.fifths) }));
+  const keys = (song.keys || [{ m: 1, fifths: song.fifths }]).map(k => ({ m: k.m, fifths: nf(k.fifths), mode: k.mode }));
   const out = { ...song, keys, fifths: keys[0].fifths };
   out.notes = song.notes.map(n => { const p = n.p + semis; return { ...n, p, ...spellPitch(p, keyAt(out, n.m)) }; });
   return out;
@@ -744,7 +747,7 @@ function starsFor(acc) { return acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : acc >= 0.4 ? 1
 function multFor(combo) { return combo >= 30 ? 2 : combo >= 20 ? 1.5 : combo >= 10 ? 1.2 : 1; }
 
 function clefAt(song, m) { let c = (song.clefs && song.clefs[0] && song.clefs[0].clef) || song.clef; for (const e of song.clefs || []) if (e.m <= m) c = e.clef; return c; }
-if (typeof module !== 'undefined') module.exports = { clefAt, keyAt, transposeSong, spellPitch, parseScore, parseXML, laneFor, yin, rmsOf, evalNote, buildChart, midiToFreq, noteName, centsBetween, median, starsFor, multFor, INSTRUMENTS, DIFFS };
+if (typeof module !== 'undefined') module.exports = { keyName, clefAt, keyAt, transposeSong, spellPitch, parseScore, parseXML, laneFor, yin, rmsOf, evalNote, buildChart, midiToFreq, noteName, centsBetween, median, starsFor, multFor, INSTRUMENTS, DIFFS };
 
 </script>
 <script>
@@ -794,7 +797,7 @@ function refreshHome() {
   buildSeg('segMode', [['mic', '🎤 聽我的琴聲'], ['sim', '👆 點螢幕模擬']], state.mode, v => { state.mode = v; micMsg(); });
   diffNote(); refreshBest(); micMsg();
 }
-function fifthsTxt(f) { return f === 0 ? '無升降' : Math.abs(f) + (f > 0 ? '♯' : '♭'); }
+function fifthsTxt(f, mode) { return keyName(f) + (f === 0 ? '' : '(' + Math.abs(f) + (f > 0 ? '♯' : '♭') + ')'); }
 function setTrans(v) {
   state.trans = Math.max(-12, Math.min(12, Math.round(+v) || 0));
   state.song = state.trans ? transposeSong(state.base, state.trans) : state.base;
@@ -804,7 +807,7 @@ function updateTransUI() {
   const t = state.trans, s = state.song, b = state.base || s;
   $('transV').textContent = (t > 0 ? '+' : '') + t;
   const ps = s.notes.map(n => n.p), lo = Math.min(...ps), hi = Math.max(...ps), op = INSTRUMENTS[state.inst].opens;
-  const ks = k => (k.keys || [{ fifths: k.fifths }]).map(x => fifthsTxt(x.fifths)).filter((v, i, ar) => ar.indexOf(v) === i).join('、');
+  const ks = k => (k.keys || [{ fifths: k.fifths }]).map(x => fifthsTxt(x.fifths, x.mode)).filter((v, i, ar) => ar.indexOf(v) === i).join('、');
   let txt = `調號 ${ks(b)}${t ? ' → ' + ks(s) : ''} · 音域 ${noteName(lo)} 到 ${noteName(hi)}`;
   const warn = lo < op[0] ? `⚠ 最低音 ${noteName(lo)} 比${INSTRUMENTS[state.inst].name}最低的空弦 ${noteName(op[0])} 還低,彈不到`
     : hi > op[3] + 12 ? `⚠ 最高音 ${noteName(hi)} 很高,需要換把位,對孩子較難` : '';
@@ -1181,7 +1184,7 @@ function draw(now) {
     if (n.dur > G.chart.spb * 1.4) { g2.fillStyle = col + '66'; rr(x - r0 * 0.4, y - tail, r0 * 0.8, tail, 8); g2.fill(); }
     const late = y > jy + 6; g2.globalAlpha = late ? 0.45 : 1;
     g2.fillStyle = col; g2.strokeStyle = '#fff'; g2.lineWidth = 2.5; g2.beginPath(); g2.arc(x, y, r0, 0, 6.283); g2.fill(); g2.stroke();
-    g2.fillStyle = '#20154f'; g2.textAlign = 'center'; g2.font = `800 ${Math.round(r0 * 0.9)}px system-ui`; g2.fillText(NOTE_NAMES[n.p % 12], x, y + r0 * 0.28);
+    g2.fillStyle = '#20154f'; g2.textAlign = 'center'; g2.font = `800 ${Math.round(r0 * 0.9)}px system-ui`; g2.fillText(n.step ? n.step + (n.alter > 0 ? '♯' : n.alter < 0 ? '♭' : '') : NOTE_NAMES[n.p % 12], x, y + r0 * 0.28);
     g2.font = `700 ${Math.max(11, Math.round(r0 * 0.55))}px system-ui`; g2.fillStyle = '#fff';
     g2.textAlign = 'left'; g2.fillText(n.finger < 0 ? '?' : n.finger === 0 ? '空弦' : n.finger + '指', x + r0 + 5, y + 4); g2.textAlign = 'center';
     g2.globalAlpha = 1;
@@ -1236,9 +1239,15 @@ function drawStaff(now, top) {
   for (let i = -2; i <= 2; i++) { g2.beginPath(); g2.moveTo(14, midY + i * sp); g2.lineTo(x1, midY + i * sp); g2.stroke(); }
   const cl = clefAt(s, nx.m), bottomY = midY + 2 * sp, cy = bottomY - (cl.line - 1) * sp;
   g2.fillStyle = '#fff'; g2.textAlign = 'center'; g2.font = `italic 700 ${Math.round(sp * 2.7)}px Georgia, serif`;
-  g2.fillText(cl.sign, 34, cy + sp * 0.9);
-  const kf = keyAt(s, nx.m);
-  if (kf) { g2.font = '700 12px system-ui'; g2.fillStyle = '#ffd166'; g2.fillText(Math.abs(kf) + (kf > 0 ? '♯' : '♭'), 52, midY - 3.4 * sp); }
+  if (cl.sign === 'C') { // C 譜號(中音/次中音):兩條直線 + 兩個向右的半圓,而不是字母 C(以免被誤認成 C 大調)
+    g2.fillRect(20, cy - 2 * sp, 5, 4 * sp); g2.fillRect(28, cy - 2 * sp, 1.6, 4 * sp);
+    g2.strokeStyle = '#fff'; g2.lineWidth = 3;
+    g2.beginPath(); g2.arc(31, cy - sp, sp, -Math.PI / 2, Math.PI / 2); g2.stroke();
+    g2.beginPath(); g2.arc(31, cy + sp, sp, -Math.PI / 2, Math.PI / 2); g2.stroke();
+    g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2;
+  } else g2.fillText(cl.sign, 34, cy + sp * 0.9);
+  const kf = keyAt(s, nx.m), kmode = ((s.keys || []).filter(k => k.m <= nx.m).pop() || {}).mode;
+  g2.font = '700 12px system-ui'; g2.fillStyle = '#ffd166'; g2.textAlign = 'left'; g2.fillText(keyName(kf), 14, midY - 3.2 * sp); g2.textAlign = 'center';
   const refOf = c => c.sign === 'C' ? 28 : c.sign === 'G' ? 34 : 22; // 該譜號第3線對應的音階序號
   // 裁切:譜只畫在譜號右邊,捲動時舊小節不會蓋到譜號
   g2.save(); g2.beginPath(); g2.rect(x0 - 4, top, x1 - x0 + 8, h); g2.clip();
