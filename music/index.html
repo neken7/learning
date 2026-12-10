@@ -533,6 +533,7 @@ function parseScore(xmlText) {
   let tempo = null, cursor = 0;
   const notes = [], measures = [], rests = [];
   let firstVoice = null;
+  let repeating = false; // MusicXML measure-repeat(重複上一小節的簡寫記號)
   kids(part, 'measure').forEach((ms, mi) => {
     const mStart = cursor;
     let maxCur = cursor;
@@ -540,6 +541,8 @@ function parseScore(xmlText) {
       if (ch.name === 'attributes') {
         const d = txt(ch, 'divisions'); if (d) divisions = +d;
         const key = kid(ch, 'key'); if (key && txt(key, 'fifths') !== undefined) { fifths = +txt(key, 'fifths'); keys.push({ m: mi + 1, fifths }); }
+        const msy = kid(ch, 'measure-style'), mrep = msy && kid(msy, 'measure-repeat');
+        if (mrep) repeating = mrep.attrs.type === 'start';
         const tm = kid(ch, 'time'); if (tm) { beats = +txt(tm, 'beats') || beats; beatType = +txt(tm, 'beat-type') || beatType; }
         const cl = kids(ch, 'clef').find(c => !c.attrs.number || c.attrs.number === '1');
         if (cl) { clef = { sign: txt(cl, 'sign') || 'G', line: +(txt(cl, 'line') || 2) }; clefs.push({ m: mi + 1, clef }); }
@@ -574,6 +577,14 @@ function parseScore(xmlText) {
       }
     });
     cursor = maxCur;
+    if (repeating && mi > 0) { // 這小節是「重複上一小節」:把上一小節的音符複製過來,並去掉被誤讀的休止
+      const prev = measures[mi - 1];
+      for (let i = rests.length - 1; i >= 0; i--) if (rests[i].m === mi + 1) rests.splice(i, 1);
+      for (let i = notes.length - 1; i >= 0; i--) if (notes[i].m === mi + 1) notes.splice(i, 1);
+      const src = notes.filter(n => n.m === mi), srcR = rests.filter(r => r.m === mi);
+      src.forEach(n => notes.push({ ...n, m: mi + 1, b: n.b - prev.start + mStart }));
+      srcR.forEach(r => rests.push({ ...r, m: mi + 1, b: r.b - prev.start + mStart }));
+    }
     measures.push({ n: mi + 1, start: mStart, len: maxCur - mStart });
   });
   let inst = 'viola';
@@ -1148,7 +1159,7 @@ function draw(now) {
   g2.strokeStyle = `rgba(255,209,102,${0.7 + 0.3 * bp})`; g2.lineWidth = 4 + 3 * bp; g2.shadowColor = '#ffd166'; g2.shadowBlur = 14 * (0.4 + bp);
   g2.beginPath(); g2.moveTo(12, jy); g2.lineTo(W - 12, jy); g2.stroke(); g2.shadowBlur = 0;
   // 音符
-  const r0 = Math.min(30, lw * 0.36);
+  const r0 = Math.min(21, lw * 0.25);
   for (const n of G.notes) {
     const y = jy - (n.t - now) * pps;
     if (n.done) {
@@ -1160,10 +1171,10 @@ function draw(now) {
     const x = laneX(n.lane), col = LANE_COLORS[n.lane], tail = Math.max(0, n.dur * pps - r0);
     if (n.dur > G.chart.spb * 1.4) { g2.fillStyle = col + '66'; rr(x - r0 * 0.4, y - tail, r0 * 0.8, tail, 8); g2.fill(); }
     const late = y > jy + 6; g2.globalAlpha = late ? 0.45 : 1;
-    g2.fillStyle = col; g2.strokeStyle = '#fff'; g2.lineWidth = 3; g2.beginPath(); g2.arc(x, y, r0, 0, 6.283); g2.fill(); g2.stroke();
-    g2.fillStyle = '#20154f'; g2.textAlign = 'center'; g2.font = `800 ${Math.round(r0 * 0.78)}px system-ui`; g2.fillText(NOTE_NAMES[n.p % 12], x, y + r0 * 0.28);
-    g2.font = `700 ${Math.round(r0 * 0.46)}px system-ui`; g2.fillStyle = '#fff';
-    g2.fillText(n.finger < 0 ? '?' : n.finger === 0 ? '空弦' : n.finger + '指', x, y + r0 + 14);
+    g2.fillStyle = col; g2.strokeStyle = '#fff'; g2.lineWidth = 2.5; g2.beginPath(); g2.arc(x, y, r0, 0, 6.283); g2.fill(); g2.stroke();
+    g2.fillStyle = '#20154f'; g2.textAlign = 'center'; g2.font = `800 ${Math.round(r0 * 0.9)}px system-ui`; g2.fillText(NOTE_NAMES[n.p % 12], x, y + r0 * 0.28);
+    g2.font = `700 ${Math.max(11, Math.round(r0 * 0.55))}px system-ui`; g2.fillStyle = '#fff';
+    g2.textAlign = 'left'; g2.fillText(n.finger < 0 ? '?' : n.finger === 0 ? '空弦' : n.finger + '指', x + r0 + 5, y + 4); g2.textAlign = 'center';
     g2.globalAlpha = 1;
   }
   // 粒子與提示
@@ -1198,7 +1209,8 @@ function drawStaff(now, top) {
   const H = CH, W = CW, s = state.song, h = H - top - 8, ch = G.chart;
   if (h < 70) return;
   const nx = G.notes.find(n => !n.done) || G.notes[G.notes.length - 1];
-  const PER = 3; // 視窗寬度 3 小節;左邊只留上一小節,隨時間平滑往左捲動
+  const PER = (s.beats / s.beatType * 4) <= 2.5 ? 4 : 3; // 2/4 拍的小節短,一次多顯示一小節(共4小節);其他拍號顯示3小節
+  // 視窗寬度 3 小節;左邊只留上一小節,隨時間平滑往左捲動
   // 目前時間對應的「小節座標」(小數):整數部分=小節索引(從0),小數=小節內進度
   const beat = ch.startBeat + (now - G.T0) / ch.spb;
   let f = state.from - 1;
@@ -1209,7 +1221,7 @@ function drawStaff(now, top) {
   }
   const left = Math.max(f - 1, state.from - 1); // 視窗左緣(小節座標)
   g2.fillStyle = 'rgba(255,255,255,.06)'; rr(8, top, W - 16, h, 12); g2.fill();
-  const sp = Math.max(8, Math.min(20, (h - 44) / 6.6)), midY = top + h / 2 + 8, x0 = 66, x1 = W - 16, mw = (x1 - x0) / PER;
+  const sp = Math.max(8, Math.min(20, (h - 44) / 6.6)) * (PER === 4 ? 0.72 : 1), midY = top + h / 2 + 8, x0 = 66, x1 = W - 16, mw = (x1 - x0) / PER;
   const X = mf => x0 + (mf - left) * mw; // 小節座標 → x
   g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2;
   for (let i = -2; i <= 2; i++) { g2.beginPath(); g2.moveTo(14, midY + i * sp); g2.lineTo(x1, midY + i * sp); g2.stroke(); }
