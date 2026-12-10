@@ -31,6 +31,7 @@ input[type=range]{width:100%}
 .big{width:100%;min-height:64px;font-size:22px;font-weight:800;border:0;border-radius:20px;background:linear-gradient(180deg,#ffd166,#ff9f1c);color:#3a1d00;box-shadow:0 5px 0 #b86a00;cursor:pointer;font-family:inherit}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #b86a00}
 .btn2{flex:1;min-height:50px;border:0;border-radius:14px;background:#4b3fa0;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;padding:0 12px}
+.btn2.sel{box-shadow:0 0 0 3px var(--gold,#ffd166);background:#5d4fc4}
 .btn2.on{background:var(--good);color:#04332a}
 .note{font-size:13px;color:var(--mute);line-height:1.5}
 .warn{background:#5a2a55;border-radius:12px;padding:10px;font-size:14px;line-height:1.5}
@@ -774,8 +775,15 @@ function loadSong(s, title) {
   state.bpm = Math.max(BPM_MIN, Math.round(s.tempo * 0.7 / 10) * 10); // 預設約原速七成
   refreshHome();
 }
+const BUILTIN_TITLE = 'Capriol Suite · Basse-Danse(中提琴)';
+function markSel() { // 目前選中的樂譜:框起來並打勾
+  const cur = state.title;
+  const bi = $('btnBuiltin'); const on = cur === BUILTIN_TITLE;
+  bi.classList.toggle('sel', on); bi.textContent = (on ? '✔ ' : '') + '內建:' + BUILTIN_TITLE;
+  document.querySelectorAll('#lib .libsong').forEach(b => { const o = b.dataset.name === cur; b.classList.toggle('sel', o); b.textContent = (o ? '✔ ' : '🎼 ') + b.dataset.name; });
+}
 function refreshHome() {
-  const s = state.song; updateTransUI();
+  const s = state.song; updateTransUI(); markSel();
   $('sTitle').textContent = state.title;
   $('sMeta').textContent = `${s.measures.length} 小節 · ${s.notes.length} 個音 · ♩=${s.tempo} · ${s.beats}/${s.beatType} · ${INSTRUMENTS[state.inst].name}譜`;
   $('mFrom').max = $('mTo').max = s.measures.length;
@@ -876,16 +884,17 @@ function libRender() {
   $('libHead').style.display = l.length ? 'block' : 'none';
   l.forEach(it => {
     const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '6px';
-    const b = document.createElement('button'); b.className = 'btn2'; b.style.flex = '1'; b.style.textAlign = 'left'; b.textContent = '🎼 ' + it.name;
+    const b = document.createElement('button'); b.className = 'btn2 libsong'; b.dataset.name = it.name; b.style.flex = '1'; b.style.textAlign = 'left'; b.textContent = '🎼 ' + it.name;
     b.onclick = () => { try { loadSong(parseScore(it.xml), it.name); } catch (e) { toast('讀取失敗:' + e.message, 4000); } };
     const d = document.createElement('button'); d.className = 'btn2'; d.style.flex = '0 0 44px'; d.textContent = '✕'; d.title = '從我的歌曲移除';
     d.onclick = () => { if (confirm('從「我的歌曲」移除:' + it.name + '?')) { localStorage.setItem(LIB_KEY, JSON.stringify(libGet().filter(x => x.name !== it.name))); libRender(); } };
     row.append(b, d); box.append(row);
   });
+  markSel();
 }
 function loadBuiltin() {
   const s = parseScore($('song-xml').textContent);
-  loadSong(s, 'Capriol Suite · Basse-Danse(中提琴)');
+  loadSong(s, BUILTIN_TITLE);
 }
 
 // ---------- 麥克風 ----------
@@ -1209,7 +1218,7 @@ function drawStaff(now, top) {
   const H = CH, W = CW, s = state.song, h = H - top - 8, ch = G.chart;
   if (h < 70) return;
   const nx = G.notes.find(n => !n.done) || G.notes[G.notes.length - 1];
-  const PER = (s.beats / s.beatType * 4) <= 2.5 ? 4 : 3; // 2/4 拍的小節短,一次多顯示一小節(共4小節);其他拍號顯示3小節
+  const PER = 3;
   // 視窗寬度 3 小節;左邊只留上一小節,隨時間平滑往左捲動
   // 目前時間對應的「小節座標」(小數):整數部分=小節索引(從0),小數=小節內進度
   const beat = ch.startBeat + (now - G.T0) / ch.spb;
@@ -1221,7 +1230,7 @@ function drawStaff(now, top) {
   }
   const left = Math.max(f - 1, state.from - 1); // 視窗左緣(小節座標)
   g2.fillStyle = 'rgba(255,255,255,.06)'; rr(8, top, W - 16, h, 12); g2.fill();
-  const sp = Math.max(8, Math.min(20, (h - 44) / 6.6)) * (PER === 4 ? 0.72 : 1), midY = top + h / 2 + 8, x0 = 66, x1 = W - 16, mw = (x1 - x0) / PER;
+  const sp = Math.max(8, Math.min(20, (h - 44) / 6.6)) * 0.78, /* 音符略縮小,3 小節同屏不擠 */ midY = top + h / 2 + 8, x0 = 66, x1 = W - 16, mw = (x1 - x0) / PER;
   const X = mf => x0 + (mf - left) * mw; // 小節座標 → x
   g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2;
   for (let i = -2; i <= 2; i++) { g2.beginPath(); g2.moveTo(14, midY + i * sp); g2.lineTo(x1, midY + i * sp); g2.stroke(); }
