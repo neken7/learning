@@ -1218,7 +1218,7 @@ function drawStaff(now, top) {
   const H = CH, W = CW, s = state.song, h = H - top - 8, ch = G.chart;
   if (h < 70) return;
   const nx = G.notes.find(n => !n.done) || G.notes[G.notes.length - 1];
-  const PER = 3;
+  const PER = 2.5; // 一次顯示約 2.5 小節
   // 視窗寬度 3 小節;左邊只留上一小節,隨時間平滑往左捲動
   // 目前時間對應的「小節座標」(小數):整數部分=小節索引(從0),小數=小節內進度
   const beat = ch.startBeat + (now - G.T0) / ch.spb;
@@ -1228,9 +1228,9 @@ function drawStaff(now, top) {
     if (beat >= m.start) f = k - 1 + Math.min(1, (beat - m.start) / Math.max(m.len, 1));
     else break;
   }
-  const left = Math.max(f - 1, state.from - 1); // 視窗左緣(小節座標)
+  const left = Math.max(f - 0.5, state.from - 1); // 視窗左緣(小節座標)
   g2.fillStyle = 'rgba(255,255,255,.06)'; rr(8, top, W - 16, h, 12); g2.fill();
-  const sp = Math.max(8, Math.min(20, (h - 44) / 6.6)) * 0.78, /* 音符略縮小,3 小節同屏不擠 */ midY = top + h / 2 + 8, x0 = 66, x1 = W - 16, mw = (x1 - x0) / PER;
+  const sp = Math.max(8, Math.min(20, (h - 44) / 6.6)) * 0.7, /* 音符縮小到 70% */ midY = top + h / 2 + 8, x0 = 66, x1 = W - 16, mw = (x1 - x0) / PER;
   const X = mf => x0 + (mf - left) * mw; // 小節座標 → x
   g2.strokeStyle = '#d9d2ff'; g2.lineWidth = 1.2;
   for (let i = -2; i <= 2; i++) { g2.beginPath(); g2.moveTo(14, midY + i * sp); g2.lineTo(x1, midY + i * sp); g2.stroke(); }
